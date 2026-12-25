@@ -1,82 +1,85 @@
-# 文件服务 (Go File Server)
+# LocalNet File Server
 
-一个用于 **上传 / 下载 / 列表展示 / 文件管理**（不提供删除）的 HTTP 文件服务，默认监听 **54000** 端口，文件根目录 **`F:\AppCache\LocalNetServerFile`**。
+English | [简体中文](README-CN.md)
 
-主要功能：
-- 网页界面：上传（拖拽）、下载、浏览子目录
-- **文件管理**：新建文件夹、重命名、移动到其他目录
-- **列表排序**：按 名称 / 大小 / 修改时间 排序，升降序切换；**中文按拼音排序**
-- **扫码 / 分享**：右上角扫码打开服务（手机同局域网可直接用浏览器访问）；每个文件可分享链接或分享二维码
-- **自适应布局**：电脑显示表格，手机自动切换为卡片列表 + 排序控件
+An HTTP file service for **upload / download / listing / file management** (no delete), listening on port **54000** by default, with the file root at **`F:\AppCache\LocalNetServerFile`**.
 
-支持两种开机自启方式，可任选其一：
+Main features:
+- Web UI: upload (drag and drop), download, browse subdirectories
+- **File management**: create folders, rename, move to other directories
+- **List sorting**: sort by name / size / modified time, toggle ascending/descending; **Chinese names are sorted by pinyin**
+- **Scan / share**: use the QR code in the top-right corner to open the service (phones on the same LAN can open it directly in a browser); each file can share a link or a QR code
+- **Responsive layout**: table view on desktop, card list + sorting controls on mobile
 
-| 方式 | 权限要求 | 说明 | 适用场景 |
-|------|----------|------|----------|
-| **Windows 服务**（推荐） | 管理员 | 原生服务，开机即启动、无需登录，最稳定 | 服务器 / 无人值守 |
-| **计划任务** | 普通用户 | 用户登录时启动，安装简单 | 个人电脑 |
+Two autostart methods are supported; choose either one:
+
+| Method | Permissions | Description | Use case |
+|--------|-------------|-------------|----------|
+| **Windows Service** (recommended) | Administrator | Native service, starts at boot without login, most stable | Servers / unattended machines |
+| **Scheduled Task** | Standard user | Starts at user logon, simple installation | Personal PC |
 
 ---
 
-## 项目结构
+## Project Structure
 
 ```text
 file_server/
 ├─ cmd/
 │  └─ file-server/
-│     └─ main.go                  # 程序入口（仅调用 internal/app）
+│     └─ main.go                  # Program entry (only calls internal/app)
 ├─ internal/
 │  ├─ app/
-│  │  ├─ app.go                   # 启动流程、配置加载、HTTP 服务生命周期
-│  │  ├─ service.go               # Windows 服务回调、控制台信号处理
-│  │  └─ install.go               # Windows 服务安装 / 卸载
+│  │  ├─ app.go                   # Startup flow, config loading, HTTP lifecycle
+│  │  ├─ service.go               # Windows service callback, console signals
+│  │  └─ install.go               # Windows service install / uninstall
 │  ├─ config/
-│  │  └─ config.go                # 配置结构、默认值、读写
+│  │  └─ config.go                # Config struct, defaults, load/save
 │  ├─ server/
-│  │  ├─ server.go                # Server 定义、路由注册、路径解析
-│  │  ├─ browse.go                # 首页、列表、下载
-│  │  ├─ manage.go                # 上传、新建目录、重命名、移动
-│  │  └─ share.go                 # 分享地址推导、二维码、服务信息
+│  │  ├─ server.go                # Server definition, routes, path resolution
+│  │  ├─ browse.go                # Index page, list, download
+│  │  ├─ manage.go                # Upload, mkdir, rename, move
+│  │  └─ share.go                 # Share URL, QR code, service info
 │  ├─ version/
-│  │  └─ version.go               # 版本号与程序名常量
+│  │  └─ version.go               # Version and app name constants
 │  └─ web/
-│     ├─ embed.go                 # go:embed 入口
-│     └─ index.html               # 前端单页（无外部依赖）
+│     ├─ embed.go                 # go:embed entry
+│     └─ index.html               # Front-end single page (no external deps)
 ├─ configs/
-│  └─ config.example.json         # 配置模板
+│  └─ config.example.json         # Config template
 ├─ scripts/
-│  ├─ install_service.bat         # 安装为 Windows 服务（自动提权）
-│  ├─ uninstall_service.bat       # 卸载 Windows 服务
-│  ├─ install_scheduled_task.bat  # 安装为计划任务（自动提权）
+│  ├─ install_service.bat         # Install as Windows service (auto-elevate)
+│  ├─ uninstall_service.bat       # Uninstall Windows service
+│  ├─ install_scheduled_task.bat  # Install as scheduled task (auto-elevate)
 │  └─ uninstall_scheduled_task.bat
-├─ build.ps1                      # 构建并产出到 dist/
-├─ dist/                          # 构建产物（不纳入版本管理）
+├─ build.ps1                      # Build and output to dist/
+├─ dist/                          # Build output (not version controlled)
 │  ├─ file_server.exe
 │  └─ config.json
 ├─ go.mod / go.sum
 ├─ .gitignore
-└─ README.md
+├─ README.md                      # English documentation (default)
+└─ README-CN.md                   # Chinese documentation
 ```
 
-**部署位置：`C:\Program Files\GoFileService\`**（`file_server.exe` + `config.json`）。
+**Deployment location: `C:\Program Files\GoFileService\`** (`file_server.exe` + `config.json`).
 
-四个脚本均为**纯英文**脚本（不会因 cmd 代码页 936 出现乱码），会**自动请求管理员权限**（弹出 UAC，点“是”即可）。脚本从项目 `dist/` 读取构建产物；若部署目录缺少 `config.json`，会从 `dist/` 复制一份过去，已有配置不会被覆盖。
+All four scripts are **pure English** scripts (no garbled characters under cmd code page 936) and **automatically request administrator privileges** (UAC prompt, click "Yes"). The scripts read build output from the project's `dist/` directory; if the deployment directory has no `config.json`, a copy is taken from `dist/` without overwriting an existing configuration.
 
 ---
 
-## 构建
+## Build
 
-需要本机已安装 Go（`go` 在 `PATH` 中）。
+Requires Go to be installed (`go` available in `PATH`).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-构建结果：
+Build output:
 - `dist\file_server.exe`
-- `dist\config.json`（首次构建时由 `configs\config.example.json` 生成，之后保留已有配置）
+- `dist\config.json` (generated from `configs\config.example.json` on first build; existing config is preserved afterwards)
 
-也可手动编译：
+Manual build:
 
 ```powershell
 go build -trimpath -ldflags "-s -w" -o dist\file_server.exe .\cmd\file-server
@@ -84,9 +87,9 @@ go build -trimpath -ldflags "-s -w" -o dist\file_server.exe .\cmd\file-server
 
 ---
 
-## 配置 config.json
+## Configuration (config.json)
 
-程序以**可执行文件所在目录**为工作目录，就近读取 `config.json`。源码目录中的模板位于 `configs\config.example.json`，实际运行配置文件位于 `dist\config.json`（部署后位于 `C:\Program Files\GoFileService\config.json`）。
+The program uses **the directory containing the executable** as its working directory and reads `config.json` from there. The template in the source tree is `configs\config.example.json`; the runtime config is `dist\config.json` (after deployment: `C:\Program Files\GoFileService\config.json`).
 
 ```json
 {
@@ -100,128 +103,128 @@ go build -trimpath -ldflags "-s -w" -o dist\file_server.exe .\cmd\file-server
 }
 ```
 
-- `port`：监听端口（默认 54000）
-- `root_dir`：文件根目录（默认 `F:\AppCache\LocalNetServerFile`，不存在会自动创建）
-- `max_upload_gb`：单次上传大小上限（GB）
-- `public_url`：**对外访问地址**（用于扫码/分享二维码与分享链接），例如 `http://192.168.1.10:54000`。留空则自动推导：手机/局域网访问时用其访问的 Host，否则用本机局域网 IP + 端口
-- `service_name` / `service_display_name` / `service_description`：注册 Windows 服务时使用
+- `port`: listening port (default 54000)
+- `root_dir`: file root directory (default `F:\AppCache\LocalNetServerFile`, created automatically if missing)
+- `max_upload_gb`: maximum size per upload (GB)
+- `public_url`: **external access URL** (used for scan/share QR codes and share links), e.g. `http://192.168.1.10:54000`. If empty, it is derived automatically: use the request Host when accessed from phone/LAN, otherwise use the local LAN IP + port
+- `service_name` / `service_display_name` / `service_description`: used when registering the Windows service
 
-修改配置后需重启服务/任务生效。
+Restart the service/task after changing the configuration.
 
 ---
 
-## 使用方法
+## Usage
 
-### 1) 调试运行（前台控制台）
+### 1) Debug run (foreground console)
 
 ```bat
 dist\file_server.exe console
 ```
 
-浏览器打开 <http://127.0.0.1:54000/> 即可使用网页界面。
+Open <http://127.0.0.1:54000/> in a browser to use the web UI.
 
-### 2) 安装为 Windows 服务（推荐，开机自启）
+### 2) Install as a Windows service (recommended, starts at boot)
 
-**双击 `scripts\install_service.bat`**，在 UAC 弹窗点“是”即可；或手动以管理员运行：
+**Double-click `scripts\install_service.bat`** and click "Yes" on the UAC prompt; or run manually as administrator:
 
 ```bat
-"C:\Program Files\GoFileService\file_server.exe" install    :: 安装并启动服务
-"C:\Program Files\GoFileService\file_server.exe" uninstall  :: 停止并卸载服务
+"C:\Program Files\GoFileService\file_server.exe" install    :: install and start service
+"C:\Program Files\GoFileService\file_server.exe" uninstall  :: stop and uninstall service
 ```
 
-- 服务已设为 **自动启动**，开机即运行，无需登录。
-- 查看状态：`sc query GoFileServer`
-- 也可在「服务」管理器（services.msc）中看到 `Go File Server`。
-- 更新版本：重新运行 `build.ps1`，再双击 `scripts\install_service.bat` 覆盖部署并重启服务。
+- The service is set to **automatic start**, runs at boot without login.
+- Check status: `sc query GoFileServer`
+- It also appears as `Go File Server` in Services (services.msc).
+- Updating: run `build.ps1` again, then double-click `scripts\install_service.bat` to deploy the new build and restart the service.
 
-### 3) 安装为计划任务（备选）
+### 3) Install as a scheduled task (alternative)
 
-**双击 `scripts\install_scheduled_task.bat`**（会自动提权并部署到 `C:\Program Files\GoFileService\`），即可在用户登录时自动启动。
+**Double-click `scripts\install_scheduled_task.bat`** (auto-elevates and deploys to `C:\Program Files\GoFileService\`), and the service starts at user logon.
 
-- 立即运行一次、查看/修改：打开「任务计划程序」。
-- 卸载：双击 `scripts\uninstall_scheduled_task.bat`。
-
----
-
-## 版本号
-
-当前版本：**v1.0.4**（见 `internal/version/version.go` 的 `Version` 常量）。
-
-- 网页右上角标签、页面 `<title>`、启动日志、`GET /api/version` 均显示该版本号。
-- **升级版本**：修改 `internal/version/version.go` 中的 `Version`，重新运行 `build.ps1` 并部署即可，其余位置自动跟随。
+- Run once immediately or view/edit it in Task Scheduler.
+- Uninstall: double-click `scripts\uninstall_scheduled_task.bat`.
 
 ---
 
-## HTTP 接口
+## Version
 
-| 方法 | 路径 | 参数 | 说明 |
-|------|------|------|------|
-| GET | `/` | — | 网页界面 |
-| GET | `/api/list` | `path`（相对路径，可空=根目录）、`sort`=name\|size\|date、`order`=asc\|desc | 列出目录，返回 JSON（含 `root`、`files`） |
-| GET | `/api/download` | `path`（相对路径） | 下载文件 |
-| GET | `/api/version` | — | 返回程序名与版本号 JSON |
-| GET | `/api/info` | — | 返回服务信息 JSON（`name`/`version`/`base`/`root`），`base` 为对外访问地址 |
-| GET | `/api/qrcode` | `text`（编码内容）\|`size`（像素，默认320，80~1024） | 返回二维码 PNG |
-| POST | `/api/upload` | 表单 `file`（可多个）、`path`（目标子目录，可空） | 上传文件 |
-| POST | `/api/mkdir` | 表单 `path`（父目录）、`name`（新文件夹名） | 新建文件夹 |
-| POST | `/api/rename` | 表单 `path`（原相对路径）、`name`（新名称） | 重命名 |
-| POST | `/api/move` | 表单 `path`（源）、`dest`（目标目录相对路径） | 移动 |
+Current version: **v1.0.4** (see the `Version` constant in `internal/version/version.go`).
 
-> 排序：目录始终排在文件前；`sort=name` 中文按拼音、英文按字母、数字按大小（`golang.org/x/text/collate` 中文排序，前端用 `Intl.Collator('zh')` 同步）。
+- The web UI badge, page `<title>`, startup log, and `GET /api/version` all use this version.
+- **Bumping the version**: update `Version` in `internal/version/version.go`, run `build.ps1` again, and deploy; all other places follow automatically.
 
-### 扫码 / 分享（v1.0.3 新增）
-- 右上角「扫码」：弹出二维码，内容为服务地址（由 `public_url` 或自动推导），手机扫码即可用浏览器打开文件服务。
-- 每个文件行「分享 ▾」二级菜单：
-  - **分享链接**：把该文件的下载地址 `…/api/download?path=…` 复制到剪贴板，并提示“复制成功”。
-  - **分享二维码**：把该文件链接生成二维码图片并弹窗显示。
-- 二维码均在后端离线生成（`github.com/skip2/go-qrcode`），不依赖外网。
+---
 
-### 响应式布局（v1.0.4 新增）
+## HTTP API
 
-- **宽屏（≥ 760px）**：表格视图，表头可点击排序（名称/大小/修改时间）。
-- **窄屏（< 760px，手机）**：
-  - 文件以**卡片列表**展示（名称 + 大小/时间 + 操作按钮），不再被压缩。
-  - 顶部提供**排序栏**：名称 / 大小 / 时间 + 升降序切换。
-  - 头部按钮自动缩为图标（📱扫码 / 📁新建 / ⬆上传），节省空间。
-  - 分享菜单手机端居中弹出，二维码自适应屏宽；所有宽度均无横向溢出。
-- 采用流式 `table-layout:fixed`，表格列宽随屏宽自适应、文件名过长自动省略号。
+| Method | Path | Parameters | Description |
+|--------|------|------------|-------------|
+| GET | `/` | — | Web UI |
+| GET | `/api/list` | `path` (relative path, empty = root), `sort`=name\|size\|date, `order`=asc\|desc | List directory, returns JSON (`root`, `files`) |
+| GET | `/api/download` | `path` (relative path) | Download file |
+| GET | `/api/version` | — | Return app name and version as JSON |
+| GET | `/api/info` | — | Return service info JSON (`name`/`version`/`base`/`root`); `base` is the external URL |
+| GET | `/api/qrcode` | `text` (content to encode) \| `size` (pixels, default 320, 80–1024) | Return QR code PNG |
+| POST | `/api/upload` | form `file` (multiple allowed), `path` (target subdirectory, optional) | Upload files |
+| POST | `/api/mkdir` | form `path` (parent directory), `name` (new folder name) | Create folder |
+| POST | `/api/rename` | form `path` (original relative path), `name` (new name) | Rename |
+| POST | `/api/move` | form `path` (source), `dest` (destination directory relative path) | Move |
 
-示例：
+> Sorting: directories always come before files; `sort=name` sorts Chinese by pinyin, English alphabetically, and numbers naturally (`golang.org/x/text/collate` on the backend, `Intl.Collator('zh')` on the frontend).
+
+### Scan / Share (added in v1.0.3)
+- Top-right "Scan": opens a QR code containing the service URL (from `public_url` or derived automatically); scan with a phone to open the file service in the browser.
+- Per-file "Share ▾" submenu:
+  - **Share link**: copies the file download URL `…/api/download?path=…` to the clipboard and shows "Copied".
+  - **Share QR code**: generates and displays a QR code for the file link.
+- QR codes are generated offline on the backend (`github.com/skip2/go-qrcode`), no internet required.
+
+### Responsive Layout (added in v1.0.4)
+
+- **Wide screens (≥ 760px)**: table view with clickable column headers (name/size/modified time) for sorting.
+- **Narrow screens (< 760px, mobile)**:
+  - Files are shown as a **card list** (name + size/time + action buttons) instead of being squeezed.
+  - A **sort bar** at the top: name / size / time + ascending/descending toggle.
+  - Header buttons collapse to icons (📱 Scan / 📁 New / ⬆ Upload) to save space.
+  - The share menu is centered on mobile and the QR code adapts to screen width; no horizontal overflow at any width.
+- Uses streaming `table-layout: fixed` so column widths adapt to the screen and long names are truncated with an ellipsis.
+
+Examples:
 
 ```bash
-# 列表（按名称拼音升序 / 按大小降序 / 按时间升序）
+# List (sorted by name pinyin ascending / size descending / time ascending)
 curl "http://127.0.0.1:54000/api/list?sort=name&order=asc"
 curl "http://127.0.0.1:54000/api/list?path=sub/dir&sort=size&order=desc"
 
-# 下载
+# Download
 curl -O "http://127.0.0.1:54000/api/download?path=sub/dir/a.txt"
 
-# 上传（可多文件，上传到 sub/dir）
+# Upload (multiple files allowed, upload to sub/dir)
 curl -F "file=@a.txt" -F "file=@b.bin" -F "path=sub/dir" http://127.0.0.1:54000/api/upload
 
-# 新建文件夹 / 重命名 / 移动
-curl -X POST -d "path=&name=新目录" http://127.0.0.1:54000/api/mkdir
+# Create folder / rename / move
+curl -X POST -d "path=&name=NewFolder" http://127.0.0.1:54000/api/mkdir
 curl -X POST -d "path=sub/dir/a.txt&name=b.txt" http://127.0.0.1:54000/api/rename
-curl -X POST -d "path=sub/dir/b.txt&dest=归档" http://127.0.0.1:54000/api/move
+curl -X POST -d "path=sub/dir/b.txt&dest=archive" http://127.0.0.1:54000/api/move
 ```
 
-> 安全性：服务对所有路径做了规范化校验，禁止 `../` 路径穿越；上传仅取文件名，防止客户端伪造路径写入根目录之外；重命名/新建校验非法字符与 Windows 保留名；移动禁止把目录移入其自身或子目录。
+> Security: all paths are normalized and validated to block `../` path traversal; uploads use only the file name to prevent writing outside the root; rename/mkdir validate illegal characters and Windows reserved names; move forbids moving a directory into itself or one of its subdirectories.
 
 ---
 
-## 行为说明
+## Behavior Notes
 
-- 程序以 **可执行文件所在目录** 为工作目录，`config.json` 就近读取，服务/任务/双击运行都一致。
-- 文件根目录不存在时自动创建。
-- 不提供任何删除接口。
-- 文件管理（新建文件夹 / 重命名 / 移动）均限定在根目录内，操作后前端自动刷新当前目录。
-- 端口被占用会在启动日志中报错退出。
-- 前端页面通过 `go:embed` 编译进 exe，部署时只需 `file_server.exe` 和 `config.json` 两个文件。
+- The program uses the executable's directory as its working directory and reads `config.json` from there, consistent across service/task/double-click runs.
+- The file root directory is created automatically if it does not exist.
+- No delete API is provided.
+- File management (mkdir / rename / move) is restricted to inside the root directory; the frontend refreshes the current directory after each operation.
+- A port conflict is logged as an error and the process exits.
+- The frontend is embedded into the exe via `go:embed`; deployment only needs `file_server.exe` and `config.json`.
 
 ---
 
-## 依赖
+## Dependencies
 
-- `golang.org/x/sys/windows/svc`（Windows 服务）
-- `golang.org/x/text/collate`（中文拼音排序）
-- `github.com/skip2/go-qrcode`（离线二维码生成）
+- `golang.org/x/sys/windows/svc` (Windows service)
+- `golang.org/x/text/collate` (Chinese pinyin sorting)
+- `github.com/skip2/go-qrcode` (offline QR code generation)
