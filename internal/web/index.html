@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文件服务 v{{VERSION}}</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --panel:#ffffff; --line:#e3e6ec; --text:#1f2430;
+    --muted:#8a92a6; --accent:#3b6ef6; --accent-hover:#2f5be0; --danger:#e0504e;
+    --ok:#2fae62; --shadow:0 10px 40px rgba(20,30,60,.18);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 24px;
+    display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:10}
+  header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.3px;white-space:nowrap}
+  header .spacer{flex:1}
+  .container{max-width:1120px;margin:0 auto;padding:18px 24px 70px}
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .breadcrumb{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+    overflow:hidden;max-width:100%}
+  .breadcrumb a{color:var(--accent);text-decoration:none;cursor:pointer;white-space:nowrap}
+  .breadcrumb a:hover{text-decoration:underline}
+  .breadcrumb .sep{color:#c2c8d4}
+  .btn{border:1px solid var(--line);background:var(--panel);color:var(--text);
+    padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;transition:.15s;
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{border-color:#c7cdd8;background:#fafbfc}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-hover)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:visible}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  th,td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);font-size:13.5px}
+  th{color:var(--muted);font-weight:600;background:#fafbfc;font-size:12.5px;letter-spacing:.4px;
+    user-select:none;white-space:nowrap;position:sticky;top:0;z-index:2}
+  th.sortable{cursor:pointer}
+  th.sortable:hover{color:var(--text)}
+  th .arrow{font-size:10px;margin-left:4px;opacity:.5}
+  th.active{color:var(--accent)}
+  th.active .arrow{opacity:1}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#f8f9fc}
+  .fname{display:flex;align-items:center;gap:9px;cursor:pointer;min-width:0}
+  .fname .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .icon{width:20px;height:20px;flex:none}
+  .muted{color:var(--muted)}
+  .row-actions{display:flex;gap:4px;justify-content:flex-end}
+  .mini{border:none;background:transparent;color:var(--accent);cursor:pointer;font-size:12.5px;
+    padding:5px 9px;border-radius:6px;white-space:nowrap}
+  .mini:hover{background:#eef2ff}
+  .mini.plain{color:var(--muted)}
+  .mini.plain:hover{background:#f0f2f6;color:var(--text)}
+  /* 分享下拉菜单 */
+  .share-wrap{position:relative;display:inline-block}
+  .share-menu{display:none;position:absolute;right:0;top:100%;margin-top:6px;background:#fff;
+    border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);z-index:40;min-width:132px;overflow:hidden}
+  .share-menu.show{display:block}
+  .share-menu button{display:block;width:100%;text-align:left;border:none;background:#fff;padding:10px 14px;
+    font-size:13px;cursor:pointer;color:var(--text);white-space:nowrap}
+  .share-menu button:hover{background:#f2f5ff;color:var(--accent)}
+  /* 二维码弹窗 */
+  .qrbox{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .qrbox img{width:260px;height:260px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px}
+  .qrlink{font-size:12.5px;color:var(--muted);word-break:break-all;text-align:center;max-width:100%}
+  .empty{padding:64px 20px;text-align:center;color:var(--muted)}
+  .drop{margin-top:16px;border:2px dashed #cdd4e0;border-radius:12px;padding:26px;text-align:center;
+    color:var(--muted);background:var(--panel);transition:.15s;cursor:pointer}
+  .drop.drag{border-color:var(--accent);background:#f0f4ff;color:var(--accent)}
+  .progress{margin-top:12px;height:6px;background:#eef0f4;border-radius:6px;overflow:hidden;display:none}
+  .progress > div{height:100%;width:0;background:var(--accent);transition:width .1s}
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:#242a38;color:#fff;padding:10px 18px;border-radius:9px;font-size:13px;opacity:0;
+    transition:.25s;pointer-events:none;z-index:80}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:var(--danger)}
+  .toast.ok{background:var(--ok)}
+  .badge{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 9px;border-radius:20px;
+    max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ver{font-size:11px;font-weight:600;color:var(--accent);background:#eef2ff;border:1px solid #d6e0ff;
+    padding:2px 9px;border-radius:20px;white-space:nowrap}
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(20,28,45,.42);display:none;align-items:center;
+    justify-content:center;z-index:60;padding:20px}
+  .mask.show{display:flex}
+  .dialog{background:#fff;border-radius:14px;width:100%;max-width:460px;box-shadow:var(--shadow);
+    overflow:hidden;animation:pop .18s ease}
+  .dialog.wide{max-width:620px}
+  @keyframes pop{from{transform:translateY(10px);opacity:.6}to{transform:none;opacity:1}}
+  .dialog .hd{padding:16px 20px;font-weight:650;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;gap:8px}
+  .dialog .bd{padding:18px 20px}
+  .dialog .ft{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+  .field{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;
+    outline:none;transition:.15s;background:#fbfcfe}
+  .field:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(59,110,246,.12)}
+  .hint{color:var(--muted);font-size:12.5px;margin:8px 2px 0}
+  /* folder picker */
+  .picker{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .picker .bar{padding:8px 12px;background:#fafbfc;border-bottom:1px solid var(--line);font-size:12.5px;
+    color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-height:60px;overflow:auto}
+  .picker .bar a{color:var(--accent);cursor:pointer}
+  .picker .list{max-height:280px;overflow:auto}
+  .picker .item{padding:10px 14px;display:flex;align-items:center;gap:9px;cursor:pointer;border-bottom:1px solid #f1f3f7}
+  .picker .item:hover{background:#f6f8fd}
+  .picker .item:last-child{border-bottom:none}
+  .picker .item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ===== 响应式：手机卡片列表 / 排序栏 ===== */
+  .mobile-sort{display:none}
+  .cards{display:none;flex-direction:column;gap:10px}
+
+  @media (max-width: 760px){
+    header{padding:10px 12px;gap:8px;flex-wrap:wrap}
+    header h1{font-size:15px}
+    header .badge{order:10;max-width:100%;flex-basis:100%}
+    .btn{padding:7px 11px;font-size:13px}
+    header .btn .lbl{display:none}   /* 手机：头部按钮只显示图标 */
+    header .btn .ico{font-size:16px;line-height:1}
+    .container{padding:12px 12px 50px}
+    .toolbar{margin-bottom:10px;gap:8px}
+    .desktop-only{display:none !important}
+    .badge{display:none}  /* 手机不显示根路径长文本 */
+    .mobile-sort{display:flex;align-items:center;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+    .ms-label{font-size:12.5px;color:var(--muted);margin-right:2px}
+    .ms-btn{border:1px solid var(--line);background:var(--panel);color:var(--text);
+      padding:6px 14px;border-radius:20px;font-size:13px;cursor:pointer;transition:.15s}
+    .ms-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .ms-dir{margin-left:auto;border:1px solid var(--line);background:var(--panel);color:var(--accent);
+      padding:6px 12px;border-radius:20px;font-size:13px;cursor:pointer;white-space:nowrap}
+
+    .cards{display:flex}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;
+      box-shadow:0 1px 2px rgba(20,30,60,.04)}
+    .card .top{display:flex;align-items:center;gap:9px}
+    .card .top .icon{width:22px;height:22px}
+    .card .top .name{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+      font-size:14.5px}
+    .card .meta{color:var(--muted);font-size:12.5px;margin:7px 0 12px;display:flex;gap:12px;flex-wrap:wrap}
+    .card .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .card .acts > button,.card .acts .share-wrap > .mini{border:1px solid var(--line);border-radius:9px;
+      background:#fbfcfe;color:var(--text);padding:7px 15px;font-size:13px}
+    .card .acts .mini:hover{background:#eef2ff;color:var(--accent);border-color:#d6e0ff}
+    .card .share-menu{position:fixed;left:50%;top:52%;transform:translateX(-50%);right:auto;
+      min-width:190px;margin:0;border-radius:14px;box-shadow:0 16px 50px rgba(20,30,60,.30)}
+    .card .share-menu button{padding:14px 18px;font-size:15px;text-align:center}
+    .card .share-menu button + button{border-top:1px solid var(--line)}
+
+    .dialog{max-width:calc(100vw - 28px)}
+    .dialog.wide{max-width:calc(100vw - 28px)}
+    .dialog .bd{padding:16px}
+    .qrbox img{width:min(72vw,260px);height:min(72vw,260px)}
+    .toast{max-width:calc(100vw - 32px);text-align:center}
+    .drop{padding:20px 14px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>&#128193; 文件服务</h1>
+  <span class="ver" id="verBadge">v{{VERSION}}</span>
+  <span class="badge" id="rootBadge"></span>
+  <div class="spacer"></div>
+  <button class="btn" id="scanBtn"><span class="ico">&#128241;</span><span class="lbl">扫码</span></button>
+  <button class="btn" id="newFolderBtn"><span class="ico">&#128193;</span><span class="lbl">新建文件夹</span></button>
+  <button class="btn primary" id="uploadBtn"><span class="ico">&#11014;</span><span class="lbl">上传文件</span></button>
+</header>
+<div class="container">
+  <div class="toolbar">
+    <div class="breadcrumb" id="crumb"></div>
+    <div class="spacer" style="flex:1"></div>
+    <button class="btn" id="refreshBtn"><span class="ico">&#8635;</span><span class="lbl">刷新</span></button>
+  </div>
+
+  <div class="mobile-sort" id="mobileSort">
+    <span class="ms-label">排序</span>
+    <button class="ms-btn" data-key="name">名称</button>
+    <button class="ms-btn" data-key="size">大小</button>
+    <button class="ms-btn" data-key="date">时间</button>
+    <button class="ms-dir" id="msDir">↑ 升序</button>
+  </div>
+
+  <div class="panel desktop-only">
+    <table>
+      <thead>
+        <tr>
+          <th class="sortable" data-key="name" style="width:50%">名称<span class="arrow"></span></th>
+          <th class="sortable" data-key="size" style="width:14%">大小<span class="arrow"></span></th>
+          <th class="sortable" data-key="date" style="width:22%">修改时间<span class="arrow"></span></th>
+          <th style="width:14%;text-align:right">操作</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <div class="cards" id="cards"></div>
+  <div class="empty" id="empty" style="display:none">此目录为空，拖拽文件到下方或点击「上传文件」</div>
+
+  <div class="drop" id="drop">
+    将文件拖拽到此处上传到当前目录，或点击「上传文件」
+    <div class="progress" id="progress"><div></div></div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" multiple style="display:none">
+<div class="toast" id="toast"></div>
+
+<!-- 通用输入对话框 -->
+<div class="mask" id="promptMask">
+  <div class="dialog">
+    <div class="hd" id="promptTitle">操作</div>
+    <div class="bd">
+      <input class="field" id="promptInput" autocomplete="off">
+      <div class="hint" id="promptHint"></div>
+    </div>
+    <div class="ft">
+      <button class="btn" data-close>取消</button>
+      <button class="btn primary" id="promptOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 移动目标选择 -->
+<div class="mask" id="moveMask">
+  <div class="dialog wide">
+    <div class="hd">移动到…</div>
+    <div class="bd">
+      <div class="picker">
+        <div class="bar" id="moveCrumb"></div>
+        <div class="list" id="moveList"></div>
+      </div>
+      <div class="hint" id="moveHint">选择目标文件夹，然后点击「移动到此」</div>
+    </div>
+    <div class="ft">
+      <button class="btn" data-close>取消</button>
+      <button class="btn primary" id="moveOk">移动到此</button>
+    </div>
+  </div>
+</div>
+
+<!-- 二维码弹窗（扫码 / 分享二维码共用） -->
+<div class="mask" id="qrMask">
+  <div class="dialog">
+    <div class="hd" id="qrTitle">二维码</div>
+    <div class="bd">
+      <div class="qrbox">
+        <img id="qrImg" alt="二维码">
+        <div class="qrlink" id="qrLink"></div>
+      </div>
+    </div>
+    <div class="ft">
+      <button class="btn primary" data-close>关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- 状态 ----------
+var state = {
+  path: "",
+  files: [],
+  sortKey: "name",
+  sortOrder: "asc",   // asc | desc
+  moveSrc: null,
+  moveDest: "",
+  promptCb: null,
+  base: ""
+};
+var collator = new Intl.Collator('zh-Hans-CN', {numeric:true, sensitivity:'base'});
+
+var tbody = document.getElementById('tbody');
+var cards = document.getElementById('cards');
+var crumb = document.getElementById('crumb');
+var emptyEl = document.getElementById('empty');
+var toastEl = document.getElementById('toast');
+var fileInput = document.getElementById('fileInput');
+var progress = document.getElementById('progress');
+var progressBar = progress.firstElementChild;
+
+var folderIcon = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#e0a83b" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+var fileIcon = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#7c8aa5" stroke-width="2" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
+
+// ---------- 工具函数 ----------
+function toast(msg, type){
+  toastEl.textContent = msg;
+  toastEl.className = 'toast show ' + (type||'');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ toastEl.className='toast '+(type||''); }, 2600);
+}
+function fmtSize(n){
+  if(n === 0) return '0 B';
+  var u=['B','KB','MB','GB','TB'], i=0, x=n;
+  while(x>=1024 && i<u.length-1){ x/=1024; i++; }
+  return (i===0? x : x.toFixed(2)) + ' ' + u[i];
+}
+function fmtTime(t){
+  var d = new Date(t), p=function(n){return String(n).padStart(2,'0');};
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+
+         p(d.getHours())+':'+p(d.getMinutes());
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function parentPath(p){
+  if(!p) return "";
+  var i = p.lastIndexOf('/');
+  return i<0 ? "" : p.slice(0,i);
+}
+
+// ---------- 渲染 ----------
+function renderCrumb(path){
+  var parts = path ? path.split('/') : [];
+  var html = '<a data-p="">根目录</a>';
+  var acc = '';
+  parts.forEach(function(p){
+    acc = acc ? acc+'/'+p : p;
+    html += ' <span class="sep">/</span> <a data-p="'+escapeHtml(acc)+'">'+escapeHtml(p)+'</a>';
+  });
+  crumb.innerHTML = html;
+  crumb.querySelectorAll('a').forEach(function(a){
+    a.onclick = function(){ load(a.getAttribute('data-p')); };
+  });
+}
+
+function sortedFiles(){
+  var key = state.sortKey, order = state.sortOrder;
+  var arr = state.files.slice();
+  arr.sort(function(a,b){
+    if(a.is_directory !== b.is_directory) return a.is_directory ? -1 : 1; // 目录在前
+    var r;
+    if(key === 'size'){ r = a.size - b.size; }
+    else if(key === 'date'){ r = new Date(a.modify_time) - new Date(b.modify_time); }
+    else { r = collator.compare(a.filename, b.filename); }
+    if(r === 0 && key !== 'name'){ r = collator.compare(a.filename, b.filename); }
+    return order === 'asc' ? r : -r;
+  });
+  return arr;
+}
+
+function updateSortHeaders(){
+  document.querySelectorAll('th.sortable').forEach(function(th){
+    var key = th.getAttribute('data-key');
+    var arrow = th.querySelector('.arrow');
+    th.classList.remove('active');
+    if(key === state.sortKey){
+      th.classList.add('active');
+      arrow.textContent = state.sortOrder === 'asc' ? '▲' : '▼';
+    } else {
+      arrow.textContent = '↕';
+    }
+  });
+  document.querySelectorAll('.ms-btn').forEach(function(b){
+    b.classList.toggle('active', b.getAttribute('data-key') === state.sortKey);
+  });
+  var msd = document.getElementById('msDir');
+  if(msd){ msd.textContent = state.sortOrder === 'asc' ? '↑ 升序' : '↓ 降序'; }
+}
+
+function render(){
+  updateSortHeaders();
+  var files = sortedFiles();
+  tbody.innerHTML = '';
+  cards.innerHTML = '';
+  if(files.length === 0){
+    emptyEl.style.display='block';
+    return;
+  }
+  emptyEl.style.display='none';
+
+  files.forEach(function(f){
+    var tr = document.createElement('tr');
+
+    var nameCell = document.createElement('td');
+    var fname = document.createElement('div');
+    fname.className='fname';
+    fname.innerHTML = (f.is_directory?folderIcon:fileIcon) +
+      '<span class="name" title="'+escapeHtml(f.filename)+'">'+escapeHtml(f.filename)+'</span>';
+    if(f.is_directory){ fname.onclick = function(){ load(f.path); }; }
+    nameCell.appendChild(fname);
+
+    var sizeCell = document.createElement('td');
+    sizeCell.className='muted';
+    sizeCell.textContent = f.is_directory ? '—' : fmtSize(f.size);
+
+    var timeCell = document.createElement('td');
+    timeCell.className='muted';
+    timeCell.textContent = fmtTime(f.modify_time);
+
+    var actCell = document.createElement('td');
+    var actions = document.createElement('div');
+    actions.className='row-actions';
+    if(!f.is_directory){
+      actions.appendChild(mkBtn('下载', function(){ downloadFile(f.path); }));
+    }
+    actions.appendChild(mkBtn('重命名', function(){ doRename(f); }, 'plain'));
+    actions.appendChild(mkBtn('移动', function(){ openMove(f); }, 'plain'));
+    actions.appendChild(makeShare(f));
+    actCell.appendChild(actions);
+
+    tr.appendChild(nameCell); tr.appendChild(sizeCell); tr.appendChild(timeCell); tr.appendChild(actCell);
+    tbody.appendChild(tr);
+
+    // 手机端卡片
+    cards.appendChild(makeCard(f));
+  });
+}
+
+// 手机卡片视图
+function makeCard(f){
+  var card = document.createElement('div');
+  card.className = 'card';
+  var top = document.createElement('div');
+  top.className = 'top';
+  top.innerHTML = (f.is_directory?folderIcon:fileIcon) +
+    '<span class="name" title="'+escapeHtml(f.filename)+'">'+escapeHtml(f.filename)+'</span>';
+  if(f.is_directory){ top.onclick = function(){ load(f.path); }; }
+  card.appendChild(top);
+
+  var meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.textContent = f.is_directory ? '文件夹' : (fmtSize(f.size) + '  ·  ' + fmtTime(f.modify_time));
+  card.appendChild(meta);
+
+  var acts = document.createElement('div');
+  acts.className = 'acts';
+  if(!f.is_directory){ acts.appendChild(mkBtn('下载', function(){ downloadFile(f.path); })); }
+  acts.appendChild(mkBtn('重命名', function(){ doRename(f); }, 'plain'));
+  acts.appendChild(mkBtn('移动', function(){ openMove(f); }, 'plain'));
+  acts.appendChild(makeShare(f));
+  card.appendChild(acts);
+  return card;
+}
+
+function mkBtn(text, onclick, cls){
+  var b = document.createElement('button');
+  b.className = 'mini' + (cls?(' '+cls):'');
+  b.textContent = text;
+  b.onclick = onclick;
+  return b;
+}
+
+// ---------- 分享 / 二维码 ----------
+function fileUrl(path){
+  return state.base + '/api/download?path=' + encodeURIComponent(path);
+}
+
+function makeShare(f){
+  var wrap = document.createElement('span');
+  wrap.className = 'share-wrap';
+  var btn = document.createElement('button');
+  btn.className = 'mini plain';
+  btn.innerHTML = '分享 &#9662;';
+  var menu = document.createElement('div');
+  menu.className = 'share-menu';
+  var linkItem = document.createElement('button');
+  linkItem.textContent = '分享链接';
+  linkItem.onclick = function(e){ e.stopPropagation(); closeAllShare(); copyShareLink(f); };
+  var qrItem = document.createElement('button');
+  qrItem.textContent = '分享二维码';
+  qrItem.onclick = function(e){ e.stopPropagation(); closeAllShare(); shareQR(f); };
+  menu.appendChild(linkItem); menu.appendChild(qrItem);
+  btn.onclick = function(e){
+    e.stopPropagation();
+    var open = menu.classList.contains('show');
+    closeAllShare();
+    if(!open){ menu.classList.add('show'); }
+  };
+  wrap.appendChild(btn); wrap.appendChild(menu);
+  return wrap;
+}
+
+function closeAllShare(){
+  document.querySelectorAll('.share-menu.show').forEach(function(m){ m.classList.remove('show'); });
+}
+
+function copyShareLink(f){
+  var url = fileUrl(f.path);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(function(){ toast('复制成功！分享链接已复制到剪贴板','ok'); },
+      function(){ fallbackCopy(url); });
+  } else {
+    fallbackCopy(url);
+  }
+}
+
+function fallbackCopy(text){
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch(e) {}
+  ta.remove();
+  if(ok) toast('复制成功！分享链接已复制到剪贴板','ok');
+  else toast('复制失败，请手动复制：'+text, 'err');
+}
+
+function shareQR(f){
+  openQR('分享二维码', fileUrl(f.path));
+}
+
+function openQR(title, text){
+  document.getElementById('qrTitle').textContent = title;
+  document.getElementById('qrLink').textContent = text;
+  document.getElementById('qrImg').src = '/api/qrcode?size=320&text=' + encodeURIComponent(text);
+  document.getElementById('qrMask').classList.add('show');
+}
+
+function showServiceQR(){
+  openQR('扫码打开文件服务', state.base + '/');
+}
+
+// ---------- 数据加载 ----------
+function load(path){
+  state.path = path || '';
+  renderCrumb(state.path);
+  tbody.innerHTML = '<tr><td colspan="4" class="muted">加载中…</td></tr>';
+  if(cards){ cards.innerHTML = '<div class="card"><span class="muted">加载中…</span></div>'; }
+  emptyEl.style.display='none';
+  fetch('/api/list?path=' + encodeURIComponent(state.path))
+    .then(function(r){ if(!r.ok) return r.text().then(function(t){throw new Error(t);}); return r.json(); })
+    .then(function(data){ state.files = data.files || []; if(data.root){ document.getElementById('rootBadge').textContent = data.root; } if(data.base){ state.base = data.base; } render(); })
+    .catch(function(e){
+      tbody.innerHTML = '<tr><td colspan="4" style="color:var(--danger)">加载失败：'+escapeHtml(e.message||e)+'</td></tr>';
+      if(cards){ cards.innerHTML = '<div class="card" style="color:var(--danger)">加载失败：'+escapeHtml(e.message||e)+'</div>'; }
+    });
+}
+
+function downloadFile(path){
+  var a = document.createElement('a');
+  a.href = '/api/download?path=' + encodeURIComponent(path);
+  a.download = '';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// ---------- 上传 ----------
+function uploadFiles(fileList){
+  if(!fileList || fileList.length===0) return;
+  var fd = new FormData();
+  for(var i=0;i<fileList.length;i++){ fd.append('file', fileList[i]); }
+  fd.append('path', state.path);
+  progress.style.display='block';
+  progressBar.style.width='0%';
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/upload');
+  xhr.upload.onprogress = function(e){
+    if(e.lengthComputable){ progressBar.style.width = (e.loaded/e.total*100).toFixed(1)+'%'; }
+  };
+  xhr.onload = function(){
+    progress.style.display='none';
+    if(xhr.status>=200 && xhr.status<300){ toast('上传成功：'+fileList.length+' 个文件','ok'); load(state.path); }
+    else { toast('上传失败：'+(xhr.responseText||xhr.status),'err'); }
+  };
+  xhr.onerror = function(){ progress.style.display='none'; toast('上传失败：网络错误','err'); };
+  xhr.send(fd);
+}
+
+// ---------- 通用输入对话框 ----------
+function openPrompt(title, value, hint, cb){
+  document.getElementById('promptTitle').textContent = title;
+  var inp = document.getElementById('promptInput');
+  inp.value = value || '';
+  document.getElementById('promptHint').textContent = hint || '';
+  state.promptCb = cb;
+  document.getElementById('promptMask').classList.add('show');
+  setTimeout(function(){ inp.focus(); inp.select(); }, 30);
+}
+function closePrompt(){ document.getElementById('promptMask').classList.remove('show'); }
+
+// ---------- 新建文件夹 ----------
+function doMkdir(){
+  openPrompt('新建文件夹', '', '将在当前目录创建文件夹', function(name){
+    postForm('/api/mkdir', {path: state.path, name: name}).then(function(){
+      toast('已创建文件夹：'+name,'ok'); closePrompt(); load(state.path);
+    }).catch(function(e){ toast('创建失败：'+e.message,'err'); });
+  });
+}
+
+// ---------- 重命名 ----------
+function doRename(f){
+  openPrompt('重命名', f.filename, '请输入新的名称', function(name){
+    postForm('/api/rename', {path: f.path, name: name}).then(function(){
+      toast('已重命名','ok'); closePrompt(); load(state.path);
+    }).catch(function(e){ toast('重命名失败：'+e.message,'err'); });
+  });
+}
+
+// ---------- 移动 ----------
+function openMove(f){
+  state.moveSrc = f;
+  state.moveDest = state.path;
+  document.getElementById('moveMask').classList.add('show');
+  loadMoveDir(state.moveDest);
+}
+function closeMove(){ document.getElementById('moveMask').classList.remove('show'); }
+
+function loadMoveDir(path){
+  state.moveDest = path;
+  var crumbBox = document.getElementById('moveCrumb');
+  // 面包屑
+  var parts = path ? path.split('/') : [];
+  var html = '<a data-p="">根目录</a>';
+  var acc = '';
+  parts.forEach(function(p){
+    acc = acc ? acc+'/'+p : p;
+    html += ' <span style="color:#c2c8d4">/</span> <a data-p="'+escapeHtml(acc)+'">'+escapeHtml(p)+'</a>';
+  });
+  crumbBox.innerHTML = html;
+  crumbBox.querySelectorAll('a').forEach(function(a){
+    a.onclick = function(){ loadMoveDir(a.getAttribute('data-p')); };
+  });
+
+  var list = document.getElementById('moveList');
+  list.innerHTML = '<div class="item muted">加载中…</div>';
+  fetch('/api/list?path=' + encodeURIComponent(path))
+    .then(function(r){ if(!r.ok) return r.text().then(function(t){throw new Error(t);}); return r.json(); })
+    .then(function(data){
+      var dirs = (data.files||[]).filter(function(f){ return f.is_directory; });
+      dirs.sort(function(a,b){ return collator.compare(a.filename,b.filename); });
+      list.innerHTML = '';
+      if(dirs.length===0){ list.innerHTML = '<div class="item muted">（没有子文件夹）</div>'; return; }
+      dirs.forEach(function(d){
+        var item = document.createElement('div');
+        item.className='item';
+        item.innerHTML = folderIcon + '<span class="nm">'+escapeHtml(d.filename)+'</span><span class="muted">进入 ›</span>';
+        item.onclick = function(){ loadMoveDir(d.path); };
+        list.appendChild(item);
+      });
+    })
+    .catch(function(e){ list.innerHTML = '<div class="item" style="color:var(--danger)">'+escapeHtml(e.message)+'</div>'; });
+}
+
+function confirmMove(){
+  if(!state.moveSrc) return;
+  postForm('/api/move', {path: state.moveSrc.path, dest: state.moveDest}).then(function(){
+    toast('已移动','ok'); closeMove(); load(state.path);
+  }).catch(function(e){ toast('移动失败：'+e.message,'err'); });
+}
+
+// ---------- 表单 POST ----------
+function postForm(url, data){
+  var body = new URLSearchParams();
+  for(var k in data){ body.append(k, data[k]); }
+  return fetch(url, {method:'POST', body:body}).then(function(r){
+    if(!r.ok) return r.text().then(function(t){ throw new Error(t.trim()); });
+    return r.json();
+  });
+}
+
+// ---------- 事件绑定 ----------
+document.getElementById('uploadBtn').onclick = function(){ fileInput.click(); };
+fileInput.onchange = function(){ uploadFiles(fileInput.files); fileInput.value=''; };
+document.getElementById('refreshBtn').onclick = function(){ load(state.path); };
+document.getElementById('newFolderBtn').onclick = doMkdir;
+document.getElementById('scanBtn').onclick = showServiceQR;
+
+// 手机端排序控件
+function cycleSort(key){
+  if(state.sortKey === key){ state.sortOrder = state.sortOrder==='asc'?'desc':'asc'; }
+  else { state.sortKey = key; state.sortOrder = 'asc'; }
+  render();
+}
+document.querySelectorAll('.ms-btn').forEach(function(b){
+  b.onclick = function(){ cycleSort(b.getAttribute('data-key')); };
+});
+document.getElementById('msDir').onclick = function(){ state.sortOrder = state.sortOrder==='asc'?'desc':'asc'; render(); };
+
+// 点击其他区域时关闭分享下拉菜单
+document.addEventListener('click', function(e){
+  if(!e.target.closest('.share-wrap')) closeAllShare();
+});
+
+document.querySelectorAll('th.sortable').forEach(function(th){
+  th.onclick = function(){
+    var key = th.getAttribute('data-key');
+    if(state.sortKey === key){ state.sortOrder = state.sortOrder==='asc'?'desc':'asc'; }
+    else { state.sortKey = key; state.sortOrder = 'asc'; }
+    render();
+  };
+});
+
+// 输入对话框
+document.getElementById('promptOk').onclick = function(){
+  var v = document.getElementById('promptInput').value.trim();
+  if(!v){ toast('名称不能为空','err'); return; }
+  if(state.promptCb) state.promptCb(v);
+};
+document.getElementById('promptInput').addEventListener('keydown', function(e){
+  if(e.key==='Enter'){ document.getElementById('promptOk').click(); }
+});
+
+// 移动对话框
+document.getElementById('moveOk').onclick = confirmMove;
+
+// 关闭（点取消或遮罩）
+document.querySelectorAll('.mask').forEach(function(m){
+  m.addEventListener('click', function(e){ if(e.target === m){ m.classList.remove('show'); } });
+});
+document.querySelectorAll('[data-close]').forEach(function(b){
+  b.onclick = function(){ var m = b.closest('.mask'); if(m) m.classList.remove('show'); };
+});
+
+// 拖拽上传
+var drop = document.getElementById('drop');
+drop.onclick = function(){ fileInput.click(); };
+['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('drag'); }); });
+['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('drag'); }); });
+drop.addEventListener('drop', function(e){
+  if(e.dataTransfer && e.dataTransfer.files){ uploadFiles(e.dataTransfer.files); }
+});
+
+// 根目录提示（从首次列表结果读取）
+// 先取基础地址（供扫码/分享链接使用），再加载目录列表
+fetch('/api/info').then(function(r){return r.json();}).then(function(d){ if(d.base) state.base = d.base; if(d.root){ document.getElementById('rootBadge').textContent = d.root; } }).catch(function(){}).then(function(){
+  load('');
+});
+</script>
+</body>
+</html>

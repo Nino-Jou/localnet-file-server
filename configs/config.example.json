@@ -1,0 +1,9 @@
+{
+  "port": "54000",
+  "root_dir": "F:\\AppCache\\LocalNetServerFile",
+  "max_upload_gb": 10,
+  "public_url": "",
+  "service_name": "GoFileServer",
+  "service_display_name": "Go File Server",
+  "service_description": "HTTP file server for upload / download / list (port 54000)."
+}

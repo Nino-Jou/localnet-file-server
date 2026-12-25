@@ -1,0 +1,10 @@
+# Build output
+/dist/
+
+# Local runtime config (contains machine-specific paths)
+/config.json
+
+# Editor / tooling
+/.opencode/
+/.idea/
+/.vscode/
