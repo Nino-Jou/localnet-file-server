@@ -5,7 +5,9 @@ title Install Go File Server
 set "DEPLOY_DIR=C:\Program Files\GoFileService"
 set "EXE=%DEPLOY_DIR%\file_server.exe"
 set "SVC=GoFileServer"
-set "DIST=%~dp0..\dist"
+set "ROOT=%~dp0.."
+set "SRC_DIR=%ROOT%\dist\windows-amd64"
+if exist "%ROOT%\file_server.exe" set "SRC_DIR=%ROOT%"
 
 net session >nul 2>&1
 if errorlevel 1 goto elevate
@@ -17,7 +19,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 
 goto end
 
 :admin
-if exist "%DIST%\file_server.exe" call :deploy
+if exist "%SRC_DIR%\file_server.exe" call :deploy
 if not exist "%EXE%" goto noexe
 
 echo ============================================================
@@ -38,14 +40,15 @@ goto end
 :deploy
 echo Deploying program files to %DEPLOY_DIR% ...
 if not exist "%DEPLOY_DIR%" mkdir "%DEPLOY_DIR%"
-copy /Y "%DIST%\file_server.exe" "%EXE%" >nul
-if not exist "%DEPLOY_DIR%\config.json" if exist "%DIST%\config.json" copy /Y "%DIST%\config.json" "%DEPLOY_DIR%\config.json" >nul
+copy /Y "%SRC_DIR%\file_server.exe" "%EXE%" >nul
+if not exist "%DEPLOY_DIR%\config.json" if exist "%SRC_DIR%\config.json" copy /Y "%SRC_DIR%\config.json" "%DEPLOY_DIR%\config.json" >nul
+if not exist "%DEPLOY_DIR%\files" mkdir "%DEPLOY_DIR%\files" >nul
 goto :eof
 
 :noexe
 echo [ERROR] Executable not found:
 echo         %EXE%
-echo Please build first with build.ps1 so dist\file_server.exe exists.
+echo Please build first with build.ps1 so dist\windows-amd64\file_server.exe exists.
 pause
 goto end
 

@@ -2,7 +2,7 @@
 
 English | [简体中文](README-CN.md)
 
-An HTTP file service for **upload / download / listing / file management** (no delete), listening on port **54000** by default, with the file root at **`F:\AppCache\LocalNetServerFile`**.
+An HTTP file service for **upload / download / listing / file management** (no delete), listening on port **54000** by default. It runs on Windows, Linux, and macOS. When no configuration file is present, files are stored in the **`files`** directory next to the executable.
 
 Main features:
 - Web UI: upload (drag and drop), download, browse subdirectories
@@ -10,13 +10,10 @@ Main features:
 - **List sorting**: sort by name / size / modified time, toggle ascending/descending; **Chinese names are sorted by pinyin**
 - **Scan / share**: use the QR code in the top-right corner to open the service (phones on the same LAN can open it directly in a browser); each file can share a link or a QR code
 - **Responsive layout**: table view on desktop, card list + sorting controls on mobile
-
-Two autostart methods are supported; choose either one:
-
-| Method | Permissions | Description | Use case |
-|--------|-------------|-------------|----------|
-| **Windows Service** (recommended) | Administrator | Native service, starts at boot without login, most stable | Servers / unattended machines |
-| **Scheduled Task** | Standard user | Starts at user logon, simple installation | Personal PC |
+- **Cross-platform autostart**:
+  - Windows: native Windows Service (recommended) or Scheduled Task
+  - Linux: systemd service (only systemd is supported)
+  - macOS: LaunchDaemon
 
 ---
 
@@ -26,18 +23,27 @@ Two autostart methods are supported; choose either one:
 file_server/
 ├─ cmd/
 │  └─ file-server/
-│     └─ main.go                  # Program entry (only calls internal/app)
+│     └─ main.go                  # Program entry
 ├─ internal/
 │  ├─ app/
-│  │  ├─ app.go                   # Startup flow, config loading, HTTP lifecycle
-│  │  ├─ service.go               # Windows service callback, console signals
-│  │  └─ install.go               # Windows service install / uninstall
+│  │  ├─ app.go                   # CLI parsing, config loading, server lifecycle
+│  │  └─ signal.go                # Console interrupt handling
 │  ├─ config/
 │  │  └─ config.go                # Config struct, defaults, load/save
+│  ├─ platform/
+│  │  ├─ platform.go              # Shared installer options
+│  │  ├─ exec.go                  # Command helper
+│  │  ├─ install_windows.go       # Windows service install/uninstall
+│  │  ├─ service_windows.go       # Windows service callback
+│  │  ├─ install_linux.go         # systemd unit generation/install
+│  │  ├─ install_darwin.go        # LaunchDaemon plist generation/install
+│  │  ├─ service_unix.go          # Unix service-mode stubs
+│  │  └─ unix_common.go           # Unix helpers
 │  ├─ server/
 │  │  ├─ server.go                # Server definition, routes, path resolution
 │  │  ├─ browse.go                # Index page, list, download
 │  │  ├─ manage.go                # Upload, mkdir, rename, move
+│  │  ├─ names.go                 # Platform-aware file name validation
 │  │  └─ share.go                 # Share URL, QR code, service info
 │  ├─ version/
 │  │  └─ version.go               # Version and app name constants
@@ -47,54 +53,60 @@ file_server/
 ├─ configs/
 │  └─ config.example.json         # Config template
 ├─ scripts/
-│  ├─ install_service.bat         # Install as Windows service (auto-elevate)
-│  ├─ uninstall_service.bat       # Uninstall Windows service
-│  ├─ install_scheduled_task.bat  # Install as scheduled task (auto-elevate)
-│  └─ uninstall_scheduled_task.bat
-├─ build.ps1                      # Build and output to dist/
-├─ dist/                          # Build output (not version controlled)
-│  ├─ file_server.exe
-│  └─ config.json
+│  ├─ build.sh                    # Unix build script
+│  ├─ package-release.sh          # Build release archives for all platforms
+│  ├─ install_service.bat         # Windows service install (auto-elevate)
+│  ├─ uninstall_service.bat       # Windows service uninstall
+│  ├─ install_scheduled_task.bat  # Windows scheduled task install (auto-elevate)
+│  ├─ uninstall_scheduled_task.bat
+│  ├─ install_service.sh          # Linux systemd / macOS LaunchDaemon install
+│  └─ uninstall_service.sh        # Linux systemd / macOS LaunchDaemon uninstall
+├─ .github/workflows/
+│  ├─ ci.yml                      # Tests and cross-platform build checks
+│  └─ release.yml                 # Tag-driven automatic release
+├─ build.ps1                      # Windows build script
+├─ dist/                          # Local build output (not version controlled)
 ├─ go.mod / go.sum
 ├─ .gitignore
 ├─ README.md                      # English documentation (default)
 └─ README-CN.md                   # Chinese documentation
 ```
 
-**Deployment location: `C:\Program Files\GoFileService\`** (`file_server.exe` + `config.json`).
-
-All four scripts are **pure English** scripts (no garbled characters under cmd code page 936) and **automatically request administrator privileges** (UAC prompt, click "Yes"). The scripts read build output from the project's `dist/` directory; if the deployment directory has no `config.json`, a copy is taken from `dist/` without overwriting an existing configuration.
-
 ---
 
-## Build
+## Configuration
 
-Requires Go to be installed (`go` available in `PATH`).
+### Config file lookup order
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1
-```
+1. `--config <path>` command-line option
+2. `LOCALNET_FS_CONFIG` environment variable
+3. `config.json` in the executable's directory
 
-Build output:
-- `dist\file_server.exe`
-- `dist\config.json` (generated from `configs\config.example.json` on first build; existing config is preserved afterwards)
+The program uses the **directory containing the executable** as its working directory.
 
-Manual build:
+### Defaults and missing-config behavior
 
-```powershell
-go build -trimpath -ldflags "-s -w" -o dist\file_server.exe .\cmd\file-server
-```
+| Scenario | Behavior |
+|----------|----------|
+| No config path specified, `config.json` exists next to the exe | Load it |
+| No config path specified, `config.json` is missing next to the exe | Start with defaults, no error, no file is written |
+| `--config` / `LOCALNET_FS_CONFIG` is specified but the file does not exist | Fail to start with an error |
+| Config exists but `root_dir` is empty | Use the default `files` directory next to the exe |
 
----
+Default settings:
 
-## Configuration (config.json)
+- `port`: `54000`
+- `root_dir`: `files` (resolved relative to the executable's directory)
+- `max_upload_gb`: `10`
 
-The program uses **the directory containing the executable** as its working directory and reads `config.json` from there. The template in the source tree is `configs\config.example.json`; the runtime config is `dist\config.json` (after deployment: `C:\Program Files\GoFileService\config.json`).
+Relative `root_dir` values are always resolved against the executable's directory; absolute paths are also supported.
+
+### config.json
 
 ```json
 {
   "port": "54000",
-  "root_dir": "F:\\AppCache\\LocalNetServerFile",
+  "root_dir": "files",
   "max_upload_gb": 10,
   "public_url": "",
   "service_name": "GoFileServer",
@@ -104,54 +116,253 @@ The program uses **the directory containing the executable** as its working dire
 ```
 
 - `port`: listening port (default 54000)
-- `root_dir`: file root directory (default `F:\AppCache\LocalNetServerFile`, created automatically if missing)
+- `root_dir`: file root directory, relative to the executable's directory (default `files`), or an absolute path
 - `max_upload_gb`: maximum size per upload (GB)
 - `public_url`: **external access URL** (used for scan/share QR codes and share links), e.g. `http://192.168.1.10:54000`. If empty, it is derived automatically: use the request Host when accessed from phone/LAN, otherwise use the local LAN IP + port
-- `service_name` / `service_display_name` / `service_description`: used when registering the Windows service
+- `service_name` / `service_display_name` / `service_description`: used when registering the Windows service. On Linux the unit is fixed as `localnet-file-server`; on macOS the label is fixed as `com.localnet-file-server`
 
 Restart the service/task after changing the configuration.
 
 ---
 
+## Build
+
+Requires Go to be installed (`go` available in `PATH`). All dependencies are pure Go, so `CGO_ENABLED=0` cross-compilation works.
+
+### Windows
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+Default target is `windows-amd64`, output:
+
+```text
+dist/
+└─ windows-amd64/
+   ├─ file_server.exe
+   └─ config.json
+```
+
+Build other or all targets:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Targets all
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Targets linux-amd64,darwin-arm64
+```
+
+### Linux / macOS
+
+```bash
+bash scripts/build.sh
+bash scripts/build.sh all
+bash scripts/build.sh linux-amd64 darwin-arm64
+```
+
+Supported targets: `windows-amd64`, `linux-amd64`, `linux-arm64`, `darwin-amd64`, `darwin-arm64`.
+
+### Build release archives locally
+
+```bash
+bash scripts/package-release.sh
+```
+
+This creates packages and `SHA256SUMS.txt` under `dist/release/`.
+
+---
+
 ## Usage
 
-### 1) Debug run (foreground console)
+### 1) Console / debug run
+
+Windows:
 
 ```bat
-dist\file_server.exe console
+dist\windows-amd64\file_server.exe console
+```
+
+Linux / macOS:
+
+```bash
+./dist/linux-amd64/file_server console
+```
+
+Use a custom config file:
+
+```bash
+file_server console --config /path/to/config.json
 ```
 
 Open <http://127.0.0.1:54000/> in a browser to use the web UI.
 
-### 2) Install as a Windows service (recommended, starts at boot)
+### 2) Windows service (recommended, starts at boot)
 
-**Double-click `scripts\install_service.bat`** and click "Yes" on the UAC prompt; or run manually as administrator:
+**Double-click `scripts\install_service.bat`** and click "Yes" on the UAC prompt.
+
+- Deployed to `C:\Program Files\GoFileService\`
+- Default file directory: `C:\Program Files\GoFileService\files\`
+- Service name: `GoFileServer`
+
+Manual commands as administrator:
 
 ```bat
-"C:\Program Files\GoFileService\file_server.exe" install    :: install and start service
-"C:\Program Files\GoFileService\file_server.exe" uninstall  :: stop and uninstall service
+"C:\Program Files\GoFileService\file_server.exe" install
+"C:\Program Files\GoFileService\file_server.exe" uninstall
 ```
 
-- The service is set to **automatic start**, runs at boot without login.
-- Check status: `sc query GoFileServer`
-- It also appears as `Go File Server` in Services (services.msc).
-- Updating: run `build.ps1` again, then double-click `scripts\install_service.bat` to deploy the new build and restart the service.
+Check status: `sc query GoFileServer`.
 
-### 3) Install as a scheduled task (alternative)
+### 3) Windows scheduled task (alternative)
 
-**Double-click `scripts\install_scheduled_task.bat`** (auto-elevates and deploys to `C:\Program Files\GoFileService\`), and the service starts at user logon.
+**Double-click `scripts\install_scheduled_task.bat`** (auto-elevates and deploys to `C:\Program Files\GoFileService\`). It starts at user logon.
 
-- Run once immediately or view/edit it in Task Scheduler.
-- Uninstall: double-click `scripts\uninstall_scheduled_task.bat`.
+Uninstall with `scripts\uninstall_scheduled_task.bat`.
+
+### 4) Linux systemd service
+
+Releases build the binary for Linux; the script deploys and registers it automatically:
+
+```bash
+chmod +x scripts/install_service.sh scripts/uninstall_service.sh
+sudo ./scripts/install_service.sh
+```
+
+What the installer does:
+
+- Deploys binary to `/opt/localnet-file-server/file_server`
+- Creates config at `/etc/localnet-file-server/config.json` if missing (existing config is preserved)
+- Creates a system user `localnet-file-server`
+- Creates the default file directory `/opt/localnet-file-server/files/` and grants ownership to the service user
+- Writes `/etc/systemd/system/localnet-file-server.service`
+- Runs `systemctl daemon-reload`, `systemctl enable`, and `systemctl restart`
+- Logs go to journald: `journalctl -u localnet-file-server`
+
+Check status: `systemctl status localnet-file-server`.
+
+Manual install/uninstall from the deployed binary:
+
+```bash
+sudo /opt/localnet-file-server/file_server install --config /etc/localnet-file-server/config.json
+sudo /opt/localnet-file-server/file_server uninstall --config /etc/localnet-file-server/config.json
+```
+
+Uninstall script:
+
+```bash
+sudo ./scripts/uninstall_service.sh
+```
+
+Uninstalling removes the systemd unit but keeps configuration and data files.
+
+### 5) macOS LaunchDaemon
+
+```bash
+chmod +x scripts/install_service.sh scripts/uninstall_service.sh
+sudo ./scripts/install_service.sh
+```
+
+What the installer does:
+
+- Deploys binary to `/usr/local/opt/localnet-file-server/file_server`
+- Creates config at `/usr/local/etc/localnet-file-server/config.json` if missing (existing config is preserved)
+- Default file directory: `/usr/local/opt/localnet-file-server/files/`
+- Writes `/Library/LaunchDaemons/com.localnet-file-server.plist` with `RunAtLoad` and `KeepAlive`
+- Loads it with `launchctl bootstrap system`
+- Logs go to `/Library/Logs/LocalNetFileServer/`
+
+Check status: `launchctl print system/com.localnet-file-server`.
+
+Manual install/uninstall from the deployed binary:
+
+```bash
+sudo /usr/local/opt/localnet-file-server/file_server install --config /usr/local/etc/localnet-file-server/config.json
+sudo /usr/local/opt/localnet-file-server/file_server uninstall --config /usr/local/etc/localnet-file-server/config.json
+```
+
+Uninstall script:
+
+```bash
+sudo ./scripts/uninstall_service.sh
+```
+
+Uninstalling removes the LaunchDaemon but keeps configuration and data files. On macOS, unsigned binaries downloaded from the internet may be blocked by Gatekeeper; remove the quarantine attribute if needed:
+
+```bash
+xattr -d com.apple.quarantine ./file_server
+```
+
+### Shared installer commands
+
+All platforms use the same CLI commands:
+
+```text
+file_server [console|run] [--config PATH]
+file_server install [--config PATH]
+file_server uninstall [--config PATH]
+```
+
+The platform-specific implementation lives in `internal/platform`.
+
+---
+
+## Automatic Build and Release (GitHub Actions)
+
+Two workflows are included:
+
+### CI (`.github/workflows/ci.yml`)
+
+Triggered by pushes to `main`, pull requests, and manual dispatch:
+
+- Runs `go vet ./...` and `go test ./...` on `ubuntu-latest`, `macos-latest`, and `windows-latest`
+- Cross-compiles all supported targets on `ubuntu-latest`
+
+### Release (`.github/workflows/release.yml`)
+
+Triggered by pushing a version tag matching `v*`:
+
+1. Checks that the tag matches the `Version` constant in `internal/version/version.go`
+2. Runs `go test ./...`
+3. Builds all five target packages
+4. Generates `SHA256SUMS.txt`
+5. Creates a GitHub Release and uploads all assets
+
+Release assets:
+
+- `localnet-file-server-v<version>-windows-amd64.zip`
+- `localnet-file-server-v<version>-linux-amd64.tar.gz`
+- `localnet-file-server-v<version>-linux-arm64.tar.gz`
+- `localnet-file-server-v<version>-darwin-amd64.tar.gz`
+- `localnet-file-server-v<version>-darwin-arm64.tar.gz`
+- `SHA256SUMS.txt`
+
+Each archive contains the executable, a portable `config.json`, the install/uninstall scripts, `LICENSE`, and both README files.
+
+### How to publish a release
+
+1. Update `Version` in `internal/version/version.go`
+2. Update `README.md` and `README-CN.md`
+3. Commit and push to `main`
+4. Create and push a tag:
+
+```bash
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+GitHub Actions then builds and publishes the release automatically. No repository secrets are required; the workflow uses the automatic `GITHUB_TOKEN` with `permissions: contents: write`. If repository policy restricts workflow permissions, enable read/write permissions under:
+
+`Settings → Actions → General → Workflow permissions`
+
+Private repositories consume Actions minutes; public repositories are free.
 
 ---
 
 ## Version
 
-Current version: **v1.0.4** (see the `Version` constant in `internal/version/version.go`).
+Current version: **v1.1.0** (see `Version` in `internal/version/version.go`).
 
 - The web UI badge, page `<title>`, startup log, and `GET /api/version` all use this version.
-- **Bumping the version**: update `Version` in `internal/version/version.go`, run `build.ps1` again, and deploy; all other places follow automatically.
+- To bump the version, update `Version` in `internal/version/version.go`, and keep the git tag and both READMEs in sync.
 
 ---
 
@@ -208,18 +419,19 @@ curl -X POST -d "path=sub/dir/a.txt&name=b.txt" http://127.0.0.1:54000/api/renam
 curl -X POST -d "path=sub/dir/b.txt&dest=archive" http://127.0.0.1:54000/api/move
 ```
 
-> Security: all paths are normalized and validated to block `../` path traversal; uploads use only the file name to prevent writing outside the root; rename/mkdir validate illegal characters and Windows reserved names; move forbids moving a directory into itself or one of its subdirectories.
+> Security: all paths are normalized and validated to block `../` path traversal; uploads use only the file name to prevent writing outside the root; rename/mkdir validate illegal characters (platform-aware, including Windows reserved names on Windows); move forbids moving a directory into itself or one of its subdirectories.
 
 ---
 
 ## Behavior Notes
 
-- The program uses the executable's directory as its working directory and reads `config.json` from there, consistent across service/task/double-click runs.
-- The file root directory is created automatically if it does not exist.
+- The program uses the executable's directory as its working directory, consistent across service/task/console runs.
+- The configured root directory is created automatically if it does not exist.
 - No delete API is provided.
 - File management (mkdir / rename / move) is restricted to inside the root directory; the frontend refreshes the current directory after each operation.
 - A port conflict is logged as an error and the process exits.
-- The frontend is embedded into the exe via `go:embed`; deployment only needs `file_server.exe` and `config.json`.
+- The frontend is embedded into the executable via `go:embed`; deployment only needs the binary and `config.json`.
+- A missing default config file falls back to port `54000` and the `<executable directory>/files` folder.
 
 ---
 

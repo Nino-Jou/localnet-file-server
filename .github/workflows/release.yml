@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Validate tag matches version
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^const Version = "\([^"]*\)"/\1/p' internal/version/version.go | head -n 1)"
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" != "$TAG" ]; then
+            echo "Version mismatch: tag is v${TAG}, internal/version/version.go is ${VERSION}"
+            exit 1
+          fi
+      - name: Test
+        run: go test ./...
+      - name: Build release packages
+        run: bash scripts/package-release.sh
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/release/* \
+            --title "LocalNet File Server $GITHUB_REF_NAME" \
+            --generate-notes

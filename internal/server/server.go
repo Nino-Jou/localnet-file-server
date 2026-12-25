@@ -70,10 +70,19 @@ func (s *Server) resolve(rel string) (string, error) {
 	rel = strings.ReplaceAll(rel, "\\", "/")
 	rel = strings.TrimPrefix(rel, "/")
 	clean := filepath.Clean(filepath.Join(s.absRoot, filepath.FromSlash(rel)))
-	if clean != s.absRoot && !strings.HasPrefix(clean, s.absRoot+string(os.PathSeparator)) {
+	if !isWithin(s.absRoot, clean) {
 		return "", fmt.Errorf("illegal path")
 	}
 	return clean, nil
+}
+
+// isWithin 判断 target 是否位于 base 目录内（包含 base 本身）。
+func isWithin(base, target string) bool {
+	rel, err := filepath.Rel(base, target)
+	if err != nil || filepath.IsAbs(rel) {
+		return false
+	}
+	return rel != ".." && !strings.HasPrefix(rel, ".."+string(os.PathSeparator))
 }
 
 // relOf 返回 abs 相对根目录的相对路径（"/" 分隔）。

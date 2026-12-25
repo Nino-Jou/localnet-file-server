@@ -177,7 +177,7 @@ func (s *Server) moveHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// 防止把目录移动到自身或其子目录内。
-	if destAbs == srcAbs || strings.HasPrefix(destAbs+string(os.PathSeparator), srcAbs+string(os.PathSeparator)) {
+	if isWithin(srcAbs, destAbs) {
 		http.Error(w, "Cannot move into itself", http.StatusBadRequest)
 		return
 	}
@@ -193,22 +193,4 @@ func (s *Server) moveHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeOK(w, map[string]interface{}{"success": true, "path": s.relOf(dstAbs)})
-}
-
-// validName 校验单个文件/文件夹名（不含路径分隔符、非法字符）。
-func validName(name string) bool {
-	if name == "" || name == "." || name == ".." {
-		return false
-	}
-	if strings.ContainsAny(name, `/\:*?"<>|`) {
-		return false
-	}
-	// Windows 保留名。
-	switch strings.ToUpper(strings.TrimSuffix(name, filepath.Ext(name))) {
-	case "CON", "PRN", "AUX", "NUL",
-		"COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
-		"LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9":
-		return false
-	}
-	return true
 }

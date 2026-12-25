@@ -1,31 +1,33 @@
-package app
+//go:build windows
+
+package platform
 
 import (
 	"log"
-	"os"
-	"os/signal"
-	"syscall"
 
 	"golang.org/x/sys/windows/svc"
 )
 
-// waitForInterrupt 阻塞直到收到 Ctrl+C 或 SIGTERM。
-func waitForInterrupt() {
-	ch := make(chan os.Signal, 1)
-	signal.Notify(ch, os.Interrupt, syscall.SIGTERM)
-	<-ch
+// IsService 判断当前进程是否由 Windows 服务控制管理器启动。
+func IsService() (bool, error) {
+	return svc.IsWindowsService()
 }
 
-// fileService 实现 svc.Handler 接口。
-type fileService struct{}
+// RunService 以 Windows 服务模式运行程序。
+func RunService(name string, start func() (func(), error)) error {
+	return svc.Run(name, &windowsServiceHandler{start: start})
+}
 
-// Execute 是 Windows 服务的入口，由 SCM 调用。
-func (m *fileService) Execute(args []string, r <-chan svc.ChangeRequest, changes chan<- svc.Status) (ssec bool, errno uint32) {
+type windowsServiceHandler struct {
+	start func() (func(), error)
+}
+
+func (h *windowsServiceHandler) Execute(args []string, r <-chan svc.ChangeRequest, changes chan<- svc.Status) (bool, uint32) {
 	const accepted = svc.AcceptStop | svc.AcceptShutdown
 
 	changes <- svc.Status{State: svc.StartPending}
 
-	shutdown, err := loadAndServe()
+	shutdown, err := h.start()
 	if err != nil {
 		log.Printf("service start failed: %v", err)
 		return false, 1

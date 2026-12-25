@@ -1,8 +1,8 @@
-# 文件服务 (Go File Server)
+# 文件服务 (LocalNet File Server)
 
 [English](README.md) | 简体中文
 
-一个用于 **上传 / 下载 / 列表展示 / 文件管理**（不提供删除）的 HTTP 文件服务，默认监听 **54000** 端口，文件根目录 **`F:\AppCache\LocalNetServerFile`**。
+一个用于 **上传 / 下载 / 列表展示 / 文件管理**（不提供删除）的 HTTP 文件服务，默认监听 **54000** 端口，支持 Windows、Linux 和 macOS。未提供配置文件时，文件默认存放在可执行文件同目录下的 **`files`** 目录中。
 
 主要功能：
 - 网页界面：上传（拖拽）、下载、浏览子目录
@@ -10,13 +10,10 @@
 - **列表排序**：按 名称 / 大小 / 修改时间 排序，升降序切换；**中文按拼音排序**
 - **扫码 / 分享**：右上角扫码打开服务（手机同局域网可直接用浏览器访问）；每个文件可分享链接或分享二维码
 - **自适应布局**：电脑显示表格，手机自动切换为卡片列表 + 排序控件
-
-支持两种开机自启方式，可任选其一：
-
-| 方式 | 权限要求 | 说明 | 适用场景 |
-|------|----------|------|----------|
-| **Windows 服务**（推荐） | 管理员 | 原生服务，开机即启动、无需登录，最稳定 | 服务器 / 无人值守 |
-| **计划任务** | 普通用户 | 用户登录时启动，安装简单 | 个人电脑 |
+- **跨平台自启动**：
+  - Windows：原生 Windows 服务（推荐）或计划任务
+  - Linux：systemd 服务（仅支持 systemd）
+  - macOS：LaunchDaemon
 
 ---
 
@@ -26,18 +23,27 @@
 file_server/
 ├─ cmd/
 │  └─ file-server/
-│     └─ main.go                  # 程序入口（仅调用 internal/app）
+│     └─ main.go                  # 程序入口
 ├─ internal/
 │  ├─ app/
-│  │  ├─ app.go                   # 启动流程、配置加载、HTTP 服务生命周期
-│  │  ├─ service.go               # Windows 服务回调、控制台信号处理
-│  │  └─ install.go               # Windows 服务安装 / 卸载
+│  │  ├─ app.go                   # 命令行解析、配置加载、服务生命周期
+│  │  └─ signal.go                # 控制台中断信号处理
 │  ├─ config/
 │  │  └─ config.go                # 配置结构、默认值、读写
+│  ├─ platform/
+│  │  ├─ platform.go              # 安装器公共参数
+│  │  ├─ exec.go                  # 命令执行辅助
+│  │  ├─ install_windows.go       # Windows 服务安装/卸载
+│  │  ├─ service_windows.go       # Windows 服务回调
+│  │  ├─ install_linux.go         # systemd unit 生成/安装
+│  │  ├─ install_darwin.go        # LaunchDaemon plist 生成/安装
+│  │  ├─ service_unix.go          # Unix 服务模式占位
+│  │  └─ unix_common.go           # Unix 公共辅助
 │  ├─ server/
-│  │  ├─ server.go                # Server 定义、路由注册、路径解析
+│  │  ├─ server.go                # Server 定义、路由、路径解析
 │  │  ├─ browse.go                # 首页、列表、下载
 │  │  ├─ manage.go                # 上传、新建目录、重命名、移动
+│  │  ├─ names.go                 # 按平台校验文件/文件夹名
 │  │  └─ share.go                 # 分享地址推导、二维码、服务信息
 │  ├─ version/
 │  │  └─ version.go               # 版本号与程序名常量
@@ -47,54 +53,60 @@ file_server/
 ├─ configs/
 │  └─ config.example.json         # 配置模板
 ├─ scripts/
-│  ├─ install_service.bat         # 安装为 Windows 服务（自动提权）
+│  ├─ build.sh                    # Unix 构建脚本
+│  ├─ package-release.sh          # 构建全平台发布压缩包
+│  ├─ install_service.bat         # 安装 Windows 服务（自动提权）
 │  ├─ uninstall_service.bat       # 卸载 Windows 服务
-│  ├─ install_scheduled_task.bat  # 安装为计划任务（自动提权）
-│  └─ uninstall_scheduled_task.bat
-├─ build.ps1                      # 构建并产出到 dist/
-├─ dist/                          # 构建产物（不纳入版本管理）
-│  ├─ file_server.exe
-│  └─ config.json
+│  ├─ install_scheduled_task.bat  # 安装计划任务（自动提权）
+│  ├─ uninstall_scheduled_task.bat
+│  ├─ install_service.sh          # Linux systemd / macOS LaunchDaemon 安装
+│  └─ uninstall_service.sh        # Linux systemd / macOS LaunchDaemon 卸载
+├─ .github/workflows/
+│  ├─ ci.yml                      # 测试与跨平台编译检查
+│  └─ release.yml                 # tag 驱动的自动发布
+├─ build.ps1                      # Windows 构建脚本
+├─ dist/                          # 本地构建产物（不纳入版本管理）
 ├─ go.mod / go.sum
 ├─ .gitignore
 ├─ README.md                      # 英文文档（默认）
 └─ README-CN.md                   # 中文文档
 ```
 
-**部署位置：`C:\Program Files\GoFileService\`**（`file_server.exe` + `config.json`）。
-
-四个脚本均为**纯英文**脚本（不会因 cmd 代码页 936 出现乱码），会**自动请求管理员权限**（弹出 UAC，点“是”即可）。脚本从项目 `dist/` 读取构建产物；若部署目录缺少 `config.json`，会从 `dist/` 复制一份过去，已有配置不会被覆盖。
-
 ---
 
-## 构建
+## 配置
 
-需要本机已安装 Go（`go` 在 `PATH` 中）。
+### 配置文件查找顺序
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1
-```
+1. 命令行参数 `--config <路径>`
+2. 环境变量 `LOCALNET_FS_CONFIG`
+3. 可执行文件同目录下的 `config.json`
 
-构建结果：
-- `dist\file_server.exe`
-- `dist\config.json`（首次构建时由 `configs\config.example.json` 生成，之后保留已有配置）
+程序始终以**可执行文件所在目录**作为工作目录。
 
-也可手动编译：
+### 默认配置与缺少配置文件的行为
 
-```powershell
-go build -trimpath -ldflags "-s -w" -o dist\file_server.exe .\cmd\file-server
-```
+| 场景 | 行为 |
+|------|------|
+| 未指定配置路径，exe 同目录存在 `config.json` | 正常加载 |
+| 未指定配置路径，exe 同目录没有 `config.json` | 直接使用默认配置启动，不报错，不写文件 |
+| 显式指定 `--config` / `LOCALNET_FS_CONFIG`，但文件不存在 | 启动报错退出 |
+| 配置文件存在但 `root_dir` 为空 | 使用 exe 同目录下的默认 `files` 目录 |
 
----
+默认配置：
 
-## 配置 config.json
+- `port`：`54000`
+- `root_dir`：`files`（相对于可执行文件所在目录解析）
+- `max_upload_gb`：`10`
 
-程序以**可执行文件所在目录**为工作目录，就近读取 `config.json`。源码目录中的模板位于 `configs\config.example.json`，实际运行配置文件位于 `dist\config.json`（部署后位于 `C:\Program Files\GoFileService\config.json`）。
+`root_dir` 的相对路径统一相对于可执行文件所在目录解析，也支持绝对路径。
+
+### config.json
 
 ```json
 {
   "port": "54000",
-  "root_dir": "F:\\AppCache\\LocalNetServerFile",
+  "root_dir": "files",
   "max_upload_gb": 10,
   "public_url": "",
   "service_name": "GoFileServer",
@@ -104,12 +116,58 @@ go build -trimpath -ldflags "-s -w" -o dist\file_server.exe .\cmd\file-server
 ```
 
 - `port`：监听端口（默认 54000）
-- `root_dir`：文件根目录（默认 `F:\AppCache\LocalNetServerFile`，不存在会自动创建）
+- `root_dir`：文件根目录，相对于可执行文件所在目录（默认 `files`），也可填绝对路径
 - `max_upload_gb`：单次上传大小上限（GB）
 - `public_url`：**对外访问地址**（用于扫码/分享二维码与分享链接），例如 `http://192.168.1.10:54000`。留空则自动推导：手机/局域网访问时用其访问的 Host，否则用本机局域网 IP + 端口
-- `service_name` / `service_display_name` / `service_description`：注册 Windows 服务时使用
+- `service_name` / `service_display_name` / `service_description`：注册 Windows 服务时使用。Linux 的 unit 名固定为 `localnet-file-server`，macOS 的 label 固定为 `com.localnet-file-server`
 
 修改配置后需重启服务/任务生效。
+
+---
+
+## 构建
+
+需要本机已安装 Go（`go` 在 `PATH` 中）。所有依赖均为纯 Go，可以使用 `CGO_ENABLED=0` 交叉编译。
+
+### Windows
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+默认构建 `windows-amd64`，输出：
+
+```text
+dist/
+└─ windows-amd64/
+   ├─ file_server.exe
+   └─ config.json
+```
+
+构建其他或全部目标：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Targets all
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Targets linux-amd64,darwin-arm64
+```
+
+### Linux / macOS
+
+```bash
+bash scripts/build.sh
+bash scripts/build.sh all
+bash scripts/build.sh linux-amd64 darwin-arm64
+```
+
+支持的目标：`windows-amd64`、`linux-amd64`、`linux-arm64`、`darwin-amd64`、`darwin-arm64`。
+
+### 本地生成发布包
+
+```bash
+bash scripts/package-release.sh
+```
+
+会在 `dist/release/` 下生成各平台发布包和 `SHA256SUMS.txt`。
 
 ---
 
@@ -117,41 +175,194 @@ go build -trimpath -ldflags "-s -w" -o dist\file_server.exe .\cmd\file-server
 
 ### 1) 调试运行（前台控制台）
 
+Windows：
+
 ```bat
-dist\file_server.exe console
+dist\windows-amd64\file_server.exe console
+```
+
+Linux / macOS：
+
+```bash
+./dist/linux-amd64/file_server console
+```
+
+指定配置文件运行：
+
+```bash
+file_server console --config /path/to/config.json
 ```
 
 浏览器打开 <http://127.0.0.1:54000/> 即可使用网页界面。
 
-### 2) 安装为 Windows 服务（推荐，开机自启）
+### 2) Windows 服务（推荐，开机自启）
 
-**双击 `scripts\install_service.bat`**，在 UAC 弹窗点“是”即可；或手动以管理员运行：
+**双击 `scripts\install_service.bat`**，在 UAC 弹窗点“是”即可。
+
+- 部署到 `C:\Program Files\GoFileService\`
+- 默认文件目录：`C:\Program Files\GoFileService\files\`
+- 服务名：`GoFileServer`
+
+管理员手动运行：
 
 ```bat
-"C:\Program Files\GoFileService\file_server.exe" install    :: 安装并启动服务
-"C:\Program Files\GoFileService\file_server.exe" uninstall  :: 停止并卸载服务
+"C:\Program Files\GoFileService\file_server.exe" install
+"C:\Program Files\GoFileService\file_server.exe" uninstall
 ```
 
-- 服务已设为 **自动启动**，开机即运行，无需登录。
-- 查看状态：`sc query GoFileServer`
-- 也可在「服务」管理器（services.msc）中看到 `Go File Server`。
-- 更新版本：重新运行 `build.ps1`，再双击 `scripts\install_service.bat` 覆盖部署并重启服务。
+查看状态：`sc query GoFileServer`。
 
-### 3) 安装为计划任务（备选）
+### 3) Windows 计划任务（备选）
 
-**双击 `scripts\install_scheduled_task.bat`**（会自动提权并部署到 `C:\Program Files\GoFileService\`），即可在用户登录时自动启动。
+**双击 `scripts\install_scheduled_task.bat`**（会自动提权并部署到 `C:\Program Files\GoFileService\`），用户登录时自动启动。
 
-- 立即运行一次、查看/修改：打开「任务计划程序」。
-- 卸载：双击 `scripts\uninstall_scheduled_task.bat`。
+卸载：双击 `scripts\uninstall_scheduled_task.bat`。
+
+### 4) Linux systemd 服务
+
+发布包已包含 Linux 二进制文件，脚本会自动部署并注册：
+
+```bash
+chmod +x scripts/install_service.sh scripts/uninstall_service.sh
+sudo ./scripts/install_service.sh
+```
+
+安装器执行内容：
+
+- 部署二进制到 `/opt/localnet-file-server/file_server`
+- 若缺失则创建配置 `/etc/localnet-file-server/config.json`（已有配置不会被覆盖）
+- 创建系统用户 `localnet-file-server`
+- 创建默认文件目录 `/opt/localnet-file-server/files/` 并授权给运行用户
+- 生成 `/etc/systemd/system/localnet-file-server.service`
+- 执行 `systemctl daemon-reload`、`systemctl enable`、`systemctl restart`
+- 日志输出到 journald：`journalctl -u localnet-file-server`
+
+查看状态：`systemctl status localnet-file-server`。
+
+直接使用已部署的二进制安装/卸载：
+
+```bash
+sudo /opt/localnet-file-server/file_server install --config /etc/localnet-file-server/config.json
+sudo /opt/localnet-file-server/file_server uninstall --config /etc/localnet-file-server/config.json
+```
+
+卸载脚本：
+
+```bash
+sudo ./scripts/uninstall_service.sh
+```
+
+卸载会移除 systemd 服务，但保留配置和数据文件。
+
+### 5) macOS LaunchDaemon
+
+```bash
+chmod +x scripts/install_service.sh scripts/uninstall_service.sh
+sudo ./scripts/install_service.sh
+```
+
+安装器执行内容：
+
+- 部署二进制到 `/usr/local/opt/localnet-file-server/file_server`
+- 若缺失则创建配置 `/usr/local/etc/localnet-file-server/config.json`（已有配置不会被覆盖）
+- 默认文件目录：`/usr/local/opt/localnet-file-server/files/`
+- 生成 `/Library/LaunchDaemons/com.localnet-file-server.plist`，设置 `RunAtLoad` 与 `KeepAlive`
+- 通过 `launchctl bootstrap system` 加载
+- 日志输出到 `/Library/Logs/LocalNetFileServer/`
+
+查看状态：`launchctl print system/com.localnet-file-server`。
+
+直接使用已部署的二进制安装/卸载：
+
+```bash
+sudo /usr/local/opt/localnet-file-server/file_server install --config /usr/local/etc/localnet-file-server/config.json
+sudo /usr/local/opt/localnet-file-server/file_server uninstall --config /usr/local/etc/localnet-file-server/config.json
+```
+
+卸载脚本：
+
+```bash
+sudo ./scripts/uninstall_service.sh
+```
+
+卸载会移除 LaunchDaemon，但保留配置和数据文件。macOS 上从网络下载的未签名二进制可能被 Gatekeeper 拦截，如遇拦截可移除隔离属性：
+
+```bash
+xattr -d com.apple.quarantine ./file_server
+```
+
+### 统一安装命令
+
+三个平台共用同一套命令行命令：
+
+```text
+file_server [console|run] [--config PATH]
+file_server install [--config PATH]
+file_server uninstall [--config PATH]
+```
+
+各平台具体实现位于 `internal/platform`。
+
+---
+
+## 自动构建与发布（GitHub Actions）
+
+仓库包含两个 workflow：
+
+### CI（`.github/workflows/ci.yml`）
+
+由推送到 `main`、Pull Request 和手动触发：
+
+- 在 `ubuntu-latest`、`macos-latest`、`windows-latest` 上运行 `go vet ./...` 和 `go test ./...`
+- 在 `ubuntu-latest` 上交叉编译全部支持的目标平台
+
+### Release（`.github/workflows/release.yml`）
+
+由推送匹配 `v*` 的版本 tag 触发：
+
+1. 校验 tag 与 `internal/version/version.go` 中的 `Version` 常量一致
+2. 运行 `go test ./...`
+3. 构建全部五个目标平台的发布包
+4. 生成 `SHA256SUMS.txt`
+5. 创建 GitHub Release 并上传所有资产
+
+发布资产：
+
+- `localnet-file-server-v<version>-windows-amd64.zip`
+- `localnet-file-server-v<version>-linux-amd64.tar.gz`
+- `localnet-file-server-v<version>-linux-arm64.tar.gz`
+- `localnet-file-server-v<version>-darwin-amd64.tar.gz`
+- `localnet-file-server-v<version>-darwin-arm64.tar.gz`
+- `SHA256SUMS.txt`
+
+每个压缩包内包含可执行文件、便携版 `config.json`、安装/卸载脚本、`LICENSE` 以及中英文 README。
+
+### 如何发布版本
+
+1. 修改 `internal/version/version.go` 中的 `Version`
+2. 同步更新 `README.md` 和 `README-CN.md`
+3. 提交并推送到 `main`
+4. 创建并推送 tag：
+
+```bash
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+GitHub Actions 会自动完成构建与发布。无需额外配置 Secret，workflow 使用自带的 `GITHUB_TOKEN` 并声明了 `permissions: contents: write`。如果仓库策略限制了 workflow 权限，请在以下位置开启读写权限：
+
+`Settings → Actions → General → Workflow permissions`
+
+私有仓库会消耗 Actions 分钟数，公开仓库免费。
 
 ---
 
 ## 版本号
 
-当前版本：**v1.0.4**（见 `internal/version/version.go` 的 `Version` 常量）。
+当前版本：**v1.1.0**（见 `internal/version/version.go` 中的 `Version` 常量）。
 
 - 网页右上角标签、页面 `<title>`、启动日志、`GET /api/version` 均显示该版本号。
-- **升级版本**：修改 `internal/version/version.go` 中的 `Version`，重新运行 `build.ps1` 并部署即可，其余位置自动跟随。
+- 升级版本时修改 `internal/version/version.go` 的 `Version`，并保持 Git tag 与中英文 README 同步。
 
 ---
 
@@ -208,18 +419,19 @@ curl -X POST -d "path=sub/dir/a.txt&name=b.txt" http://127.0.0.1:54000/api/renam
 curl -X POST -d "path=sub/dir/b.txt&dest=归档" http://127.0.0.1:54000/api/move
 ```
 
-> 安全性：服务对所有路径做了规范化校验，禁止 `../` 路径穿越；上传仅取文件名，防止客户端伪造路径写入根目录之外；重命名/新建校验非法字符与 Windows 保留名；移动禁止把目录移入其自身或子目录。
+> 安全性：服务对所有路径做了规范化校验，禁止 `../` 路径穿越；上传仅取文件名，防止客户端伪造路径写入根目录之外；重命名/新建校验非法字符（按平台规则，Windows 额外校验保留名）；移动禁止把目录移入其自身或子目录。
 
 ---
 
 ## 行为说明
 
-- 程序以 **可执行文件所在目录** 为工作目录，`config.json` 就近读取，服务/任务/双击运行都一致。
-- 文件根目录不存在时自动创建。
+- 程序以 **可执行文件所在目录** 为工作目录，服务/任务/控制台运行行为一致。
+- 配置的文件根目录不存在时自动创建。
 - 不提供任何删除接口。
 - 文件管理（新建文件夹 / 重命名 / 移动）均限定在根目录内，操作后前端自动刷新当前目录。
 - 端口被占用会在启动日志中报错退出。
-- 前端页面通过 `go:embed` 编译进 exe，部署时只需 `file_server.exe` 和 `config.json` 两个文件。
+- 前端页面通过 `go:embed` 编译进可执行文件，部署时只需可执行文件和 `config.json` 两个文件。
+- 默认配置文件缺失时，自动回退到端口 `54000` 和 `<可执行文件目录>/files` 目录。
 
 ---
 
