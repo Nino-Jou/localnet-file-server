@@ -4,6 +4,9 @@
 # Local runtime config (contains machine-specific paths)
 /config.json
 
+# Runtime data (clipboard, etc.)
+/data/
+
 # Editor / tooling
 /.opencode/
 /.idea/

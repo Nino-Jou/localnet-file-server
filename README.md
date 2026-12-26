@@ -10,6 +10,8 @@ Main features:
 - **List sorting**: sort by name / size / modified time, toggle ascending/descending; **Chinese names are sorted by pinyin**
 - **Scan / share**: use the QR code in the top-right corner to open the service (phones on the same LAN can open it directly in a browser); each file can share a link or a QR code
 - **Responsive layout**: table view on desktop, card list + sorting controls on mobile
+- **Shared clipboard**: text and images (PNG / JPEG / GIF / WebP / HEIC / HEIF) shared across LAN devices, with polling sync, delete and clear
+- **Create from clipboard**: the **New** dropdown in the file view can create a file in the current directory from pasted local content or an existing shared clipboard item
 - **Cross-platform autostart**:
   - Windows: native Windows Service (recommended) or Scheduled Task
   - Linux: systemd service (only systemd is supported)
@@ -28,6 +30,9 @@ file_server/
 │  ├─ app/
 │  │  ├─ app.go                   # CLI parsing, config loading, server lifecycle
 │  │  └─ signal.go                # Console interrupt handling
+│  ├─ clipboard/
+│  │  ├─ detect.go                # Image magic-byte detection (PNG/JPEG/GIF/WebP/HEIC/HEIF)
+│  │  └─ store.go                 # Clipboard records, blobs, TTL, quota, persistence
 │  ├─ config/
 │  │  └─ config.go                # Config struct, defaults, load/save
 │  ├─ platform/
@@ -43,6 +48,7 @@ file_server/
 │  │  ├─ server.go                # Server definition, routes, path resolution
 │  │  ├─ browse.go                # Index page, list, download
 │  │  ├─ manage.go                # Upload, mkdir, rename, move
+│  │  ├─ clipboard.go             # Clipboard API and create-file-from-clipboard
 │  │  ├─ names.go                 # Platform-aware file name validation
 │  │  └─ share.go                 # Share URL, QR code, service info
 │  ├─ version/
@@ -66,6 +72,7 @@ file_server/
 │  └─ release.yml                 # Tag-driven automatic release
 ├─ build.ps1                      # Windows build script
 ├─ dist/                          # Local build output (not version controlled)
+├─ data/                          # Runtime data (clipboard, not version controlled)
 ├─ go.mod / go.sum
 ├─ .gitignore
 ├─ README.md                      # English documentation (default)
@@ -97,9 +104,10 @@ Default settings:
 
 - `port`: `54000`
 - `root_dir`: `files` (resolved relative to the executable's directory)
+- `data_dir`: `data` (resolved relative to the executable's directory)
 - `max_upload_gb`: `10`
 
-Relative `root_dir` values are always resolved against the executable's directory; absolute paths are also supported.
+Relative `root_dir` and `data_dir` values are always resolved against the executable's directory; absolute paths are also supported.
 
 ### config.json
 
@@ -107,6 +115,7 @@ Relative `root_dir` values are always resolved against the executable's director
 {
   "port": "54000",
   "root_dir": "files",
+  "data_dir": "data",
   "max_upload_gb": 10,
   "public_url": "",
   "service_name": "GoFileServer",
@@ -117,6 +126,7 @@ Relative `root_dir` values are always resolved against the executable's director
 
 - `port`: listening port (default 54000)
 - `root_dir`: file root directory, relative to the executable's directory (default `files`), or an absolute path
+- `data_dir`: application data directory for clipboard persistence (default `data`), relative to the executable's directory or an absolute path
 - `max_upload_gb`: maximum size per upload (GB)
 - `public_url`: **external access URL** (used for scan/share QR codes and share links), e.g. `http://192.168.1.10:54000`. If empty, it is derived automatically: use the request Host when accessed from phone/LAN, otherwise use the local LAN IP + port
 - `service_name` / `service_display_name` / `service_description`: used when registering the Windows service. On Linux the unit is fixed as `localnet-file-server`; on macOS the label is fixed as `com.localnet-file-server`
@@ -194,6 +204,17 @@ file_server console --config /path/to/config.json
 ```
 
 Open <http://127.0.0.1:54000/> in a browser to use the web UI.
+
+### Shared clipboard and create from clipboard
+
+- Top navigation switches between **Files** and **Clipboard**.
+- The Clipboard page accepts pasted text and images, shows recent items from all LAN devices, and supports copy / delete / clear all. Items are saved under `data/clipboard/` with a default retention of 100 items / 7 days / 200 MB total images (text limit 64 KB, image limit 20 MB).
+- In the Files view, the top **New** button opens a dropdown:
+  - **New Folder**: unchanged behavior
+  - **Create from Clipboard**: paste local text/image or pick an existing shared clipboard item, optionally enter a file name, and create a file in the current directory.
+- Default file names are `CB_<Unix seconds>.<ext>`. Text files default to `.txt`; images automatically use the detected extension (`.png`, `.jpg`, `.gif`, `.webp`, `.heic`, `.heif`). A manually entered name without an extension gets the detected extension appended; conflicting names return a conflict error instead of overwriting.
+- Image format is detected from the pasted bytes by magic number, not fixed to JPEG. Browsers may convert iPhone HEIC photos to JPEG/PNG before pasting; the actual received format is used. HEIC/HEIF files are stored as-is and preview may fall back to open/download if the browser cannot display them.
+- Over plain HTTP LAN, browser clipboard APIs may be unavailable; the page uses user paste events and copy fallbacks (manual copy dialog / open image) as described above.
 
 ### 2) Windows service (recommended, starts at boot)
 
@@ -345,8 +366,8 @@ Each archive contains the executable, a portable `config.json`, the install/unin
 4. Create and push a tag:
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.2.0
+git push origin v1.2.0
 ```
 
 GitHub Actions then builds and publishes the release automatically. No repository secrets are required; the workflow uses the automatic `GITHUB_TOKEN` with `permissions: contents: write`. If repository policy restricts workflow permissions, enable read/write permissions under:
@@ -359,7 +380,7 @@ Private repositories consume Actions minutes; public repositories are free.
 
 ## Version
 
-Current version: **v1.1.0** (see `Version` in `internal/version/version.go`).
+Current version: **v1.2.0** (see `Version` in `internal/version/version.go`).
 
 - The web UI badge, page `<title>`, startup log, and `GET /api/version` all use this version.
 - To bump the version, update `Version` in `internal/version/version.go`, and keep the git tag and both READMEs in sync.
@@ -380,6 +401,12 @@ Current version: **v1.1.0** (see `Version` in `internal/version/version.go`).
 | POST | `/api/mkdir` | form `path` (parent directory), `name` (new folder name) | Create folder |
 | POST | `/api/rename` | form `path` (original relative path), `name` (new name) | Rename |
 | POST | `/api/move` | form `path` (source), `dest` (destination directory relative path) | Move |
+| GET | `/api/clipboard` | `since` (optional revision) | Get clipboard snapshot or lightweight unchanged response |
+| POST | `/api/clipboard` | multipart `kind`=text\|image, `text` or `file`, `device` | Add text or image to shared clipboard |
+| GET | `/api/clipboard/{id}/content` | — | Return raw clipboard content (image bytes or text) |
+| DELETE | `/api/clipboard/{id}` | — | Delete one clipboard item |
+| DELETE | `/api/clipboard` | — | Clear the shared clipboard |
+| POST | `/api/clipboard/create-file` | multipart `path`, optional `name`, `item_id` or `kind` + (`text` \| `file`) | Create a file in the current directory from clipboard content |
 
 > Sorting: directories always come before files; `sort=name` sorts Chinese by pinyin, English alphabetically, and numbers naturally (`golang.org/x/text/collate` on the backend, `Intl.Collator('zh')` on the frontend).
 
@@ -419,7 +446,7 @@ curl -X POST -d "path=sub/dir/a.txt&name=b.txt" http://127.0.0.1:54000/api/renam
 curl -X POST -d "path=sub/dir/b.txt&dest=archive" http://127.0.0.1:54000/api/move
 ```
 
-> Security: all paths are normalized and validated to block `../` path traversal; uploads use only the file name to prevent writing outside the root; rename/mkdir validate illegal characters (platform-aware, including Windows reserved names on Windows); move forbids moving a directory into itself or one of its subdirectories.
+> Security: all paths are normalized and validated to block `../` path traversal; uploads use only the file name to prevent writing outside the root; rename/mkdir validate illegal characters (platform-aware, including Windows reserved names on Windows); move forbids moving a directory into itself or one of its subdirectories. Clipboard content is rendered as plain text in the UI, image formats are validated by magic bytes on the server (SVG and unknown formats rejected), and all LAN users can view/delete clipboard items and clear the clipboard. Do not paste passwords, tokens, or other sensitive data.
 
 ---
 
@@ -427,11 +454,13 @@ curl -X POST -d "path=sub/dir/b.txt&dest=archive" http://127.0.0.1:54000/api/mov
 
 - The program uses the executable's directory as its working directory, consistent across service/task/console runs.
 - The configured root directory is created automatically if it does not exist.
-- No delete API is provided.
+- No delete API is provided for files; clipboard items can be deleted/cleared by any LAN client.
 - File management (mkdir / rename / move) is restricted to inside the root directory; the frontend refreshes the current directory after each operation.
 - A port conflict is logged as an error and the process exits.
 - The frontend is embedded into the executable via `go:embed`; deployment only needs the binary and `config.json`.
 - A missing default config file falls back to port `54000` and the `<executable directory>/files` folder.
+- Clipboard persistence uses `<data_dir>/clipboard/state.json` plus image blobs in `<data_dir>/clipboard/blobs/`; expired, overflow, and orphan blob files are cleaned automatically.
+- On Linux systemd / macOS LaunchDaemon install, the installer also creates the data directory so the service user can write clipboard data.
 
 ---
 

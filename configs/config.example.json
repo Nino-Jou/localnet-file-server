@@ -1,6 +1,7 @@
 {
   "port": "54000",
   "root_dir": "files",
+  "data_dir": "data",
   "max_upload_gb": 10,
   "public_url": "",
   "service_name": "GoFileServer",

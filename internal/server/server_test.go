@@ -12,15 +12,22 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"file-server/internal/clipboard"
 )
 
 func newTestServer(t *testing.T) (*Server, string) {
 	t.Helper()
 	root := t.TempDir()
+	store, err := clipboard.NewStore(filepath.Join(t.TempDir(), "clipboard"))
+	if err != nil {
+		t.Fatalf("clipboard.NewStore() error = %v", err)
+	}
 	srv, err := New(Options{
 		RootDir:     root,
 		Port:        "54000",
 		MaxUploadGB: 1,
+		Clipboard:   store,
 	})
 	if err != nil {
 		t.Fatalf("New() error = %v", err)

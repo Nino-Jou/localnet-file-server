@@ -34,11 +34,11 @@ func Install(opts InstallOptions) error {
 
 	exeDir := filepath.Dir(opts.ExecutablePath)
 	rootDir := config.ResolveRootDir(exeDir, opts.Config.RootDir)
-	if err := os.MkdirAll(rootDir, 0755); err != nil {
-		return fmt.Errorf("create root dir %q failed: %w", rootDir, err)
-	}
-	if err := os.MkdirAll(darwinLogDir, 0755); err != nil {
-		return fmt.Errorf("create log dir %q failed: %w", darwinLogDir, err)
+	dataDir := config.ResolveDataDir(exeDir, opts.Config.DataDir)
+	for _, dir := range []string{rootDir, dataDir, darwinLogDir} {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return fmt.Errorf("create dir %q failed: %w", dir, err)
+		}
 	}
 
 	plist := renderDarwinPlist(opts)
@@ -56,6 +56,7 @@ func Install(opts InstallOptions) error {
 	fmt.Printf("Plist file: %s\n", darwinPlistPath)
 	fmt.Printf("Executable: %s\n", opts.ExecutablePath)
 	fmt.Printf("Root dir: %s\n", rootDir)
+	fmt.Printf("Data dir: %s\n", dataDir)
 	fmt.Printf("Log dir: %s\n", darwinLogDir)
 	fmt.Println("Tip: use `launchctl print system/" + darwinLabel + "` to check status.")
 	return nil

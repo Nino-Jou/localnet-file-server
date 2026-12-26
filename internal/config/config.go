@@ -13,6 +13,8 @@ const (
 	DefaultPort = "54000"
 	// DefaultRootDir 默认文件根目录，相对于可执行文件所在目录。
 	DefaultRootDir = "files"
+	// DefaultDataDir 默认应用数据目录，相对于可执行文件所在目录。
+	DefaultDataDir = "data"
 	// DefaultMaxUploadGB 默认单次上传大小上限（GB）。
 	DefaultMaxUploadGB int64 = 10
 	// DefaultServiceName 默认 Windows 服务名。
@@ -29,6 +31,8 @@ type Config struct {
 	Port string `json:"port"`
 	// RootDir 文件根目录，相对于可执行文件所在目录，例如 "files"；也可使用绝对路径。
 	RootDir string `json:"root_dir"`
+	// DataDir 应用数据目录（剪贴板等持久化数据），相对于可执行文件所在目录，例如 "data"；也可使用绝对路径。
+	DataDir string `json:"data_dir"`
 	// PublicURL 对外访问地址（用于二维码/分享链接），例如 "http://192.168.1.10:54000"。
 	// 留空则自动使用本机局域网 IP + 端口。
 	PublicURL string `json:"public_url"`
@@ -47,6 +51,7 @@ func Default() *Config {
 	return &Config{
 		Port:               DefaultPort,
 		RootDir:            DefaultRootDir,
+		DataDir:            DefaultDataDir,
 		PublicURL:          "",
 		MaxUploadGB:        DefaultMaxUploadGB,
 		ServiceName:        DefaultServiceName,
@@ -89,17 +94,27 @@ func Save(path string, cfg *Config) error {
 // ResolveRootDir 将配置中的根目录解析为绝对路径。
 // 空值或相对路径均相对于 baseDir（通常为可执行文件所在目录）解析。
 func ResolveRootDir(baseDir, rootDir string) string {
-	rootDir = strings.TrimSpace(rootDir)
-	if rootDir == "" {
-		rootDir = DefaultRootDir
+	return resolveDir(baseDir, rootDir, DefaultRootDir)
+}
+
+// ResolveDataDir 将配置中的数据目录解析为绝对路径。
+// 空值或相对路径均相对于 baseDir（通常为可执行文件所在目录）解析。
+func ResolveDataDir(baseDir, dataDir string) string {
+	return resolveDir(baseDir, dataDir, DefaultDataDir)
+}
+
+func resolveDir(baseDir, dir, defaultDir string) string {
+	dir = strings.TrimSpace(dir)
+	if dir == "" {
+		dir = defaultDir
 	}
-	if !filepath.IsAbs(rootDir) {
-		rootDir = filepath.Join(baseDir, rootDir)
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(baseDir, dir)
 	}
-	if abs, err := filepath.Abs(rootDir); err == nil {
+	if abs, err := filepath.Abs(dir); err == nil {
 		return filepath.Clean(abs)
 	}
-	return filepath.Clean(rootDir)
+	return filepath.Clean(dir)
 }
 
 func decode(data []byte) (*Config, error) {
@@ -119,6 +134,9 @@ func normalize(cfg *Config) {
 	}
 	if cfg.RootDir == "" {
 		cfg.RootDir = DefaultRootDir
+	}
+	if cfg.DataDir == "" {
+		cfg.DataDir = DefaultDataDir
 	}
 	if cfg.MaxUploadGB <= 0 {
 		cfg.MaxUploadGB = DefaultMaxUploadGB

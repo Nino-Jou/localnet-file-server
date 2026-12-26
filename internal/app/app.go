@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"file-server/internal/clipboard"
 	"file-server/internal/config"
 	"file-server/internal/platform"
 	"file-server/internal/server"
@@ -182,11 +183,18 @@ func loadAndServe() (shutdown func(), err error) {
 	activeCfg = c
 
 	rootDir := config.ResolveRootDir(workDir, c.RootDir)
+	dataDir := config.ResolveDataDir(workDir, c.DataDir)
+	clipboardStore, err := clipboard.NewStore(filepath.Join(dataDir, "clipboard"))
+	if err != nil {
+		return nil, fmt.Errorf("init clipboard failed: %w", err)
+	}
+
 	srv, err := server.New(server.Options{
 		RootDir:     rootDir,
 		Port:        c.Port,
 		MaxUploadGB: c.MaxUploadGB,
 		PublicURL:   c.PublicURL,
+		Clipboard:   clipboardStore,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("init file server failed: %w", err)

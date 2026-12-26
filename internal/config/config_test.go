@@ -14,6 +14,9 @@ func TestDefault(t *testing.T) {
 	if cfg.RootDir != "files" {
 		t.Fatalf("RootDir = %q, want files", cfg.RootDir)
 	}
+	if cfg.DataDir != "data" {
+		t.Fatalf("DataDir = %q, want data", cfg.DataDir)
+	}
 	if cfg.MaxUploadGB != 10 {
 		t.Fatalf("MaxUploadGB = %d, want 10", cfg.MaxUploadGB)
 	}
@@ -59,6 +62,9 @@ func TestLoadNormalizesEmptyRootDir(t *testing.T) {
 	if cfg.RootDir != DefaultRootDir {
 		t.Fatalf("RootDir = %q, want %q", cfg.RootDir, DefaultRootDir)
 	}
+	if cfg.DataDir != DefaultDataDir {
+		t.Fatalf("DataDir = %q, want %q", cfg.DataDir, DefaultDataDir)
+	}
 	if cfg.MaxUploadGB != DefaultMaxUploadGB {
 		t.Fatalf("MaxUploadGB = %d, want %d", cfg.MaxUploadGB, DefaultMaxUploadGB)
 	}
@@ -103,5 +109,19 @@ func TestResolveRootDir(t *testing.T) {
 				t.Fatalf("ResolveRootDir(%q, %q) = %q, want %q", base, tt.rootDir, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestResolveDataDir(t *testing.T) {
+	base := t.TempDir()
+	if got, want := ResolveDataDir(base, ""), filepath.Join(base, "data"); got != want {
+		t.Fatalf("ResolveDataDir empty = %q, want %q", got, want)
+	}
+	if got, want := ResolveDataDir(base, "custom"), filepath.Join(base, "custom"); got != want {
+		t.Fatalf("ResolveDataDir relative = %q, want %q", got, want)
+	}
+	absDir := filepath.Join(base, "abs-data")
+	if got := ResolveDataDir(base, absDir); got != absDir {
+		t.Fatalf("ResolveDataDir absolute = %q, want %q", got, absDir)
 	}
 }

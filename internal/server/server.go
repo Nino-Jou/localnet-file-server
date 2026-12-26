@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"file-server/internal/clipboard"
 	"file-server/internal/version"
 
 	"golang.org/x/text/collate"
@@ -21,6 +22,7 @@ type Options struct {
 	Port        string
 	MaxUploadGB int64
 	PublicURL   string
+	Clipboard   *clipboard.Store
 }
 
 // Server 封装 HTTP 文件服务。
@@ -30,6 +32,7 @@ type Server struct {
 	maxUpload int64
 	absRoot   string
 	publicURL string
+	clipboard *clipboard.Store
 	collator  *collate.Collator
 }
 
@@ -60,6 +63,7 @@ func New(opts Options) (*Server, error) {
 		absRoot:   abs,
 		maxUpload: opts.MaxUploadGB << 30,
 		publicURL: opts.PublicURL,
+		clipboard: opts.Clipboard,
 		// Chinese 排序基于拼音（中文按拼音、英文按字母、数字按大小）。
 		collator: collate.New(language.Chinese, collate.Loose),
 	}, nil
@@ -110,10 +114,24 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/mkdir", s.mkdirHandler)
 	mux.HandleFunc("/api/rename", s.renameHandler)
 	mux.HandleFunc("/api/move", s.moveHandler)
+
+	if s.clipboard != nil {
+		mux.HandleFunc("GET /api/clipboard", s.clipboardListHandler)
+		mux.HandleFunc("POST /api/clipboard", s.clipboardAddHandler)
+		mux.HandleFunc("DELETE /api/clipboard", s.clipboardClearHandler)
+		mux.HandleFunc("DELETE /api/clipboard/{id}", s.clipboardDeleteHandler)
+		mux.HandleFunc("GET /api/clipboard/{id}/content", s.clipboardContentHandler)
+		mux.HandleFunc("POST /api/clipboard/create-file", s.clipboardCreateFileHandler)
+	}
 	return mux
 }
 
 func writeOK(w http.ResponseWriter, obj interface{}) {
+	writeJSON(w, http.StatusOK, obj)
+}
+
+func writeJSON(w http.ResponseWriter, status int, obj interface{}) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(obj)
 }

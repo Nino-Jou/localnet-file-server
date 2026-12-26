@@ -10,6 +10,8 @@
 - **列表排序**：按 名称 / 大小 / 修改时间 排序，升降序切换；**中文按拼音排序**
 - **扫码 / 分享**：右上角扫码打开服务（手机同局域网可直接用浏览器访问）；每个文件可分享链接或分享二维码
 - **自适应布局**：电脑显示表格，手机自动切换为卡片列表 + 排序控件
+- **共享剪贴板**：支持文本和图片（PNG / JPEG / GIF / WebP / HEIC / HEIF）在局域网设备间共享，轮询同步，支持删除和清空
+- **从粘贴板创建**：文件页顶部「新建」下拉菜单可在当前目录从本机粘贴内容或共享剪贴板记录创建文件
 - **跨平台自启动**：
   - Windows：原生 Windows 服务（推荐）或计划任务
   - Linux：systemd 服务（仅支持 systemd）
@@ -28,6 +30,9 @@ file_server/
 │  ├─ app/
 │  │  ├─ app.go                   # 命令行解析、配置加载、服务生命周期
 │  │  └─ signal.go                # 控制台中断信号处理
+│  ├─ clipboard/
+│  │  ├─ detect.go                # 图片魔数检测（PNG/JPEG/GIF/WebP/HEIC/HEIF）
+│  │  └─ store.go                 # 剪贴板记录、图片 blob、TTL、容量、持久化
 │  ├─ config/
 │  │  └─ config.go                # 配置结构、默认值、读写
 │  ├─ platform/
@@ -43,6 +48,7 @@ file_server/
 │  │  ├─ server.go                # Server 定义、路由、路径解析
 │  │  ├─ browse.go                # 首页、列表、下载
 │  │  ├─ manage.go                # 上传、新建目录、重命名、移动
+│  │  ├─ clipboard.go             # 剪贴板 API 与从剪贴板创建文件
 │  │  ├─ names.go                 # 按平台校验文件/文件夹名
 │  │  └─ share.go                 # 分享地址推导、二维码、服务信息
 │  ├─ version/
@@ -66,6 +72,7 @@ file_server/
 │  └─ release.yml                 # tag 驱动的自动发布
 ├─ build.ps1                      # Windows 构建脚本
 ├─ dist/                          # 本地构建产物（不纳入版本管理）
+├─ data/                          # 运行期数据（剪贴板，不纳入版本管理）
 ├─ go.mod / go.sum
 ├─ .gitignore
 ├─ README.md                      # 英文文档（默认）
@@ -97,9 +104,10 @@ file_server/
 
 - `port`：`54000`
 - `root_dir`：`files`（相对于可执行文件所在目录解析）
+- `data_dir`：`data`（相对于可执行文件所在目录解析）
 - `max_upload_gb`：`10`
 
-`root_dir` 的相对路径统一相对于可执行文件所在目录解析，也支持绝对路径。
+`root_dir` 和 `data_dir` 的相对路径统一相对于可执行文件所在目录解析，也支持绝对路径。
 
 ### config.json
 
@@ -107,6 +115,7 @@ file_server/
 {
   "port": "54000",
   "root_dir": "files",
+  "data_dir": "data",
   "max_upload_gb": 10,
   "public_url": "",
   "service_name": "GoFileServer",
@@ -117,6 +126,7 @@ file_server/
 
 - `port`：监听端口（默认 54000）
 - `root_dir`：文件根目录，相对于可执行文件所在目录（默认 `files`），也可填绝对路径
+- `data_dir`：应用数据目录，用于剪贴板持久化（默认 `data`），可填相对 exe 目录的路径或绝对路径
 - `max_upload_gb`：单次上传大小上限（GB）
 - `public_url`：**对外访问地址**（用于扫码/分享二维码与分享链接），例如 `http://192.168.1.10:54000`。留空则自动推导：手机/局域网访问时用其访问的 Host，否则用本机局域网 IP + 端口
 - `service_name` / `service_display_name` / `service_description`：注册 Windows 服务时使用。Linux 的 unit 名固定为 `localnet-file-server`，macOS 的 label 固定为 `com.localnet-file-server`
@@ -194,6 +204,17 @@ file_server console --config /path/to/config.json
 ```
 
 浏览器打开 <http://127.0.0.1:54000/> 即可使用网页界面。
+
+### 共享剪贴板与从粘贴板创建
+
+- 顶部导航可在「文件」和「剪贴板」之间切换。
+- 剪贴板页面支持粘贴文本和图片，展示所有局域网设备最近发送的内容，支持复制、删除单条和清空全部。数据保存在 `data/clipboard/`，默认最多 100 条、保留 7 天、图片总容量 200 MB（单条文本上限 64 KB，单张图片上限 20 MB）。
+- 文件页顶部「新建」按钮为下拉菜单：
+  - **新建文件夹**：逻辑保持不变
+  - **从粘贴板创建**：可以粘贴本机文本/图片，或选择共享剪贴板中的已有记录，填写可选文件名后在当前目录创建文件。
+- 默认文件名为 `CB_<Unix秒级时间戳>.<扩展名>`。文本默认 `.txt`；图片按实际检测格式使用 `.png` / `.jpg` / `.gif` / `.webp` / `.heic` / `.heif`。手动输入名称未带扩展名时会自动追加检测到的扩展名；同名冲突返回冲突错误，不覆盖已有文件。
+- 图片格式通过粘贴得到的字节魔数检测，不固定为 JPEG。iPhone Safari 在粘贴照片时可能先转成 JPEG/PNG，此时按实际收到的格式命名；若直接提供 HEIC/HEIF 则原样保存，浏览器不能预览时降级为打开/下载。
+- 当前局域网使用 HTTP，浏览器剪贴板 API 可能不可用；页面通过用户粘贴事件捕获内容，复制失败时提供手动复制弹窗，图片复制失败时打开图片供长按或右键复制。
 
 ### 2) Windows 服务（推荐，开机自启）
 
@@ -345,8 +366,8 @@ file_server uninstall [--config PATH]
 4. 创建并推送 tag：
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.2.0
+git push origin v1.2.0
 ```
 
 GitHub Actions 会自动完成构建与发布。无需额外配置 Secret，workflow 使用自带的 `GITHUB_TOKEN` 并声明了 `permissions: contents: write`。如果仓库策略限制了 workflow 权限，请在以下位置开启读写权限：
@@ -359,7 +380,7 @@ GitHub Actions 会自动完成构建与发布。无需额外配置 Secret，work
 
 ## 版本号
 
-当前版本：**v1.1.0**（见 `internal/version/version.go` 中的 `Version` 常量）。
+当前版本：**v1.2.0**（见 `internal/version/version.go` 中的 `Version` 常量）。
 
 - 网页右上角标签、页面 `<title>`、启动日志、`GET /api/version` 均显示该版本号。
 - 升级版本时修改 `internal/version/version.go` 的 `Version`，并保持 Git tag 与中英文 README 同步。
@@ -380,6 +401,12 @@ GitHub Actions 会自动完成构建与发布。无需额外配置 Secret，work
 | POST | `/api/mkdir` | 表单 `path`（父目录）、`name`（新文件夹名） | 新建文件夹 |
 | POST | `/api/rename` | 表单 `path`（原相对路径）、`name`（新名称） | 重命名 |
 | POST | `/api/move` | 表单 `path`（源）、`dest`（目标目录相对路径） | 移动 |
+| GET | `/api/clipboard` | `since`（可选 revision） | 获取剪贴板快照或未变化响应 |
+| POST | `/api/clipboard` | multipart `kind`=text\|image、`text` 或 `file`、`device` | 新增文本或图片到共享剪贴板 |
+| GET | `/api/clipboard/{id}/content` | — | 获取剪贴板原始内容（图片字节或文本） |
+| DELETE | `/api/clipboard/{id}` | — | 删除单条剪贴板内容 |
+| DELETE | `/api/clipboard` | — | 清空共享剪贴板 |
+| POST | `/api/clipboard/create-file` | multipart `path`、可选 `name`、`item_id` 或 `kind` +（`text` \| `file`） | 从剪贴板内容在当前目录创建文件 |
 
 > 排序：目录始终排在文件前；`sort=name` 中文按拼音、英文按字母、数字按大小（`golang.org/x/text/collate` 中文排序，前端用 `Intl.Collator('zh')` 同步）。
 
@@ -419,7 +446,7 @@ curl -X POST -d "path=sub/dir/a.txt&name=b.txt" http://127.0.0.1:54000/api/renam
 curl -X POST -d "path=sub/dir/b.txt&dest=归档" http://127.0.0.1:54000/api/move
 ```
 
-> 安全性：服务对所有路径做了规范化校验，禁止 `../` 路径穿越；上传仅取文件名，防止客户端伪造路径写入根目录之外；重命名/新建校验非法字符（按平台规则，Windows 额外校验保留名）；移动禁止把目录移入其自身或子目录。
+> 安全性：服务对所有路径做了规范化校验，禁止 `../` 路径穿越；上传仅取文件名，防止客户端伪造路径写入根目录之外；重命名/新建校验非法字符（按平台规则，Windows 额外校验保留名）；移动禁止把目录移入其自身或子目录。剪贴板内容在界面中以纯文本渲染；服务端通过魔数校验图片格式（拒绝 SVG 和未知格式）；目前局域网内所有访问者都可查看/删除剪贴板内容并清空，请勿粘贴密码、令牌等敏感信息。
 
 ---
 
@@ -427,11 +454,13 @@ curl -X POST -d "path=sub/dir/b.txt&dest=归档" http://127.0.0.1:54000/api/move
 
 - 程序以 **可执行文件所在目录** 为工作目录，服务/任务/控制台运行行为一致。
 - 配置的文件根目录不存在时自动创建。
-- 不提供任何删除接口。
+- 文件不提供删除接口；剪贴板内容允许所有局域网客户端删除单条和清空全部。
 - 文件管理（新建文件夹 / 重命名 / 移动）均限定在根目录内，操作后前端自动刷新当前目录。
 - 端口被占用会在启动日志中报错退出。
 - 前端页面通过 `go:embed` 编译进可执行文件，部署时只需可执行文件和 `config.json` 两个文件。
 - 默认配置文件缺失时，自动回退到端口 `54000` 和 `<可执行文件目录>/files` 目录。
+- 剪贴板持久化路径为 `<data_dir>/clipboard/state.json`，图片保存在 `<data_dir>/clipboard/blobs/`，过期、超量及孤立 blob 会自动清理。
+- Linux systemd / macOS LaunchDaemon 安装时，安装器会同时创建并授权 `data` 目录，保证服务用户可写入剪贴板数据。
 
 ---
 

@@ -39,11 +39,14 @@ func Install(opts InstallOptions) error {
 
 	exeDir := filepath.Dir(opts.ExecutablePath)
 	rootDir := config.ResolveRootDir(exeDir, opts.Config.RootDir)
-	if err := os.MkdirAll(rootDir, 0755); err != nil {
-		return fmt.Errorf("create root dir %q failed: %w", rootDir, err)
-	}
-	if err := os.Chown(rootDir, uid, gid); err != nil {
-		return fmt.Errorf("set owner of root dir %q failed: %w", rootDir, err)
+	dataDir := config.ResolveDataDir(exeDir, opts.Config.DataDir)
+	for _, dir := range []string{rootDir, dataDir} {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return fmt.Errorf("create dir %q failed: %w", dir, err)
+		}
+		if err := os.Chown(dir, uid, gid); err != nil {
+			return fmt.Errorf("set owner of dir %q failed: %w", dir, err)
+		}
 	}
 
 	unit := renderLinuxUnit(opts)
@@ -65,6 +68,7 @@ func Install(opts InstallOptions) error {
 	fmt.Printf("Service user: %s\n", linuxServiceUser)
 	fmt.Printf("Executable: %s\n", opts.ExecutablePath)
 	fmt.Printf("Root dir: %s\n", rootDir)
+	fmt.Printf("Data dir: %s\n", dataDir)
 	fmt.Println("Tip: use `systemctl status " + linuxServiceName + "` to check status; use `journalctl -u " + linuxServiceName + "` for logs.")
 	return nil
 }

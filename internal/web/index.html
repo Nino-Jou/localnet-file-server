@@ -108,6 +108,83 @@
   .picker .item:last-child{border-bottom:none}
   .picker .item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+  /* ===== 顶部视图切换 / 新建下拉菜单 ===== */
+  .tabs{display:flex;align-items:center;gap:2px;background:#eef1f6;border-radius:9px;padding:3px}
+  .tab{border:none;background:transparent;color:var(--muted);padding:6px 12px;border-radius:7px;cursor:pointer;
+    font-size:13px;font-weight:600;transition:.15s;white-space:nowrap}
+  .tab:hover{color:var(--text)}
+  .tab.active{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(20,30,60,.12)}
+  .new-wrap{position:relative;display:inline-block}
+  .new-btn .caret{font-size:10px;opacity:.7;margin-left:-1px}
+  .new-menu{display:none;position:absolute;right:0;top:100%;margin-top:6px;background:#fff;
+    border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);z-index:50;min-width:168px;overflow:hidden}
+  .new-menu.show{display:block}
+  .new-menu button{display:block;width:100%;text-align:left;border:none;background:#fff;padding:11px 15px;
+    font-size:13px;cursor:pointer;color:var(--text);white-space:nowrap}
+  .new-menu button:hover{background:#f2f5ff;color:var(--accent)}
+  .new-menu button + button{border-top:1px solid var(--line)}
+
+  /* ===== 共享剪贴板 ===== */
+  .cb-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .cb-head .cb-head-text{flex:1;min-width:220px}
+  .cb-title{font-size:18px;font-weight:700;margin-bottom:4px}
+  .cb-sub{color:var(--muted);font-size:12.5px;line-height:1.6}
+  .cb-status{font-size:12px;color:var(--muted);margin-left:8px;white-space:nowrap}
+  .cb-status.err{color:var(--danger)}
+  .cb-composer{padding:14px;margin-bottom:16px}
+  .cb-capture{min-height:96px;max-height:260px;overflow:auto;border:1.5px dashed #cdd4e0;border-radius:10px;
+    padding:12px 13px;background:#fbfcfe;outline:none;white-space:pre-wrap;word-break:break-word;
+    font-size:14px;line-height:1.55;transition:.15s}
+  .cb-capture:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(59,110,246,.10)}
+  .cb-capture:empty:before{content:attr(data-placeholder);color:#9aa3b5;pointer-events:none}
+  .cb-preview{margin-top:10px}
+  .cb-preview img{display:block;max-width:100%;max-height:240px;border-radius:9px;border:1px solid var(--line);background:#fff}
+  .cb-preview pre{margin:0;padding:10px 12px;background:#f7f8fb;border:1px solid var(--line);border-radius:9px;
+    white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;font-size:13px}
+  .cb-composer-bar{display:flex;align-items:center;gap:8px;margin-top:11px;flex-wrap:wrap}
+  .cb-composer-bar .spacer{flex:1}
+  .cb-device-label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .cb-device{width:150px;padding:7px 9px;font-size:12.5px}
+  .cb-list-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--muted);font-size:12.5px}
+  .cb-list{display:flex;flex-direction:column;gap:10px}
+  .cb-item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .cb-meta{display:flex;align-items:center;gap:8px;justify-content:space-between;color:var(--muted);font-size:12px;
+    margin-bottom:9px;flex-wrap:wrap}
+  .cb-meta .cb-device-name{font-weight:600;color:#596274;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cb-text{margin:0;padding:10px 12px;background:#f7f8fb;border:1px solid #eef0f4;border-radius:9px;
+    white-space:pre-wrap;word-break:break-word;max-height:300px;overflow:auto;font-family:inherit;font-size:13.5px;line-height:1.55}
+  .cb-img{display:block;max-width:100%;max-height:320px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+  .cb-img-fallback{padding:18px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:12.5px;
+    background:#fafbfc;line-height:1.6}
+  .cb-item-actions{display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap}
+  .cb-item-actions a.mini{text-decoration:none}
+  .cb-clear{color:var(--danger)}
+  .cb-clear:hover{background:#fdeeee;color:var(--danger)}
+
+  /* 从粘贴板创建弹窗 */
+  .cf-tabs{display:flex;gap:6px;margin-bottom:12px;background:#f1f3f7;border-radius:9px;padding:3px}
+  .cf-tab{flex:1;border:none;background:transparent;color:var(--muted);padding:8px 10px;border-radius:7px;
+    cursor:pointer;font-size:13px;font-weight:600}
+  .cf-tab.active{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(20,30,60,.12)}
+  .cf-capture{min-height:90px;max-height:220px}
+  .cf-preview{margin-top:10px}
+  .cf-preview img{display:block;max-width:100%;max-height:230px;border-radius:9px;border:1px solid var(--line);background:#fff}
+  .cf-preview pre{margin:0;padding:10px 12px;background:#f7f8fb;border:1px solid var(--line);border-radius:9px;
+    white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto;font-size:13px}
+  .cf-local-actions{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .cf-shared-list{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fbfcfe}
+  .cf-shared-empty{padding:24px 14px;text-align:center;color:var(--muted);font-size:13px}
+  .cf-shared-item{padding:10px 12px;border-bottom:1px solid #eef0f4;cursor:pointer;transition:.12s}
+  .cf-shared-item:last-child{border-bottom:none}
+  .cf-shared-item:hover{background:#f5f8ff}
+  .cf-shared-item.selected{background:#eaf1ff;box-shadow:inset 3px 0 0 var(--accent)}
+  .cf-shared-meta{font-size:11.5px;color:var(--muted);margin-bottom:5px;display:flex;gap:8px;justify-content:space-between}
+  .cf-shared-text{white-space:pre-wrap;word-break:break-word;max-height:90px;overflow:hidden;font-size:13px;line-height:1.5}
+  .cf-shared-img{display:block;max-width:100%;max-height:130px;border-radius:7px;border:1px solid var(--line);background:#fff}
+  .cf-label{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 6px}
+  #copyMask .dialog{max-width:560px}
+  #copyText{width:100%;min-height:160px;resize:vertical;font-family:inherit;font-size:13px;line-height:1.5}
+
   /* ===== 响应式：手机卡片列表 / 排序栏 ===== */
   .mobile-sort{display:none}
   .cards{display:none;flex-direction:column;gap:10px}
@@ -116,6 +193,15 @@
     header{padding:10px 12px;gap:8px;flex-wrap:wrap}
     header h1{font-size:15px}
     header .badge{order:10;max-width:100%;flex-basis:100%}
+    .tabs{padding:2px}
+    .tab{padding:5px 9px;font-size:12.5px}
+    .new-menu{left:0;right:auto;min-width:156px;max-width:calc(100vw - 24px)}
+    .cb-composer{padding:11px}
+    .cb-composer-bar .spacer{display:none}
+    .cb-composer-bar .btn.primary{flex:1;justify-content:center}
+    .cb-device-label{flex:1;min-width:140px}
+    .cb-device{flex:1;width:auto;min-width:0}
+    .cb-head .btn{padding:7px 11px}
     .btn{padding:7px 11px;font-size:13px}
     header .btn .lbl{display:none}   /* 手机：头部按钮只显示图标 */
     header .btn .ico{font-size:16px;line-height:1}
@@ -161,46 +247,90 @@
 <header>
   <h1>&#128193; 文件服务</h1>
   <span class="ver" id="verBadge">v{{VERSION}}</span>
+  <nav class="tabs" aria-label="视图切换">
+    <button class="tab active" id="tabFiles" data-view="files">文件</button>
+    <button class="tab" id="tabClipboard" data-view="clipboard">剪贴板</button>
+  </nav>
   <span class="badge" id="rootBadge"></span>
   <div class="spacer"></div>
   <button class="btn" id="scanBtn"><span class="ico">&#128241;</span><span class="lbl">扫码</span></button>
-  <button class="btn" id="newFolderBtn"><span class="ico">&#128193;</span><span class="lbl">新建文件夹</span></button>
+  <div class="new-wrap" id="newWrap">
+    <button class="btn new-btn" id="newBtn" aria-haspopup="true" aria-expanded="false"><span class="ico">&#128193;</span><span class="lbl">新建</span><span class="caret">&#9662;</span></button>
+    <div class="new-menu" id="newMenu">
+      <button id="newFolderItem">新建文件夹</button>
+      <button id="newFromClipboardItem">从粘贴板创建</button>
+    </div>
+  </div>
   <button class="btn primary" id="uploadBtn"><span class="ico">&#11014;</span><span class="lbl">上传文件</span></button>
 </header>
 <div class="container">
-  <div class="toolbar">
-    <div class="breadcrumb" id="crumb"></div>
-    <div class="spacer" style="flex:1"></div>
-    <button class="btn" id="refreshBtn"><span class="ico">&#8635;</span><span class="lbl">刷新</span></button>
+  <div id="filesView">
+    <div class="toolbar">
+      <div class="breadcrumb" id="crumb"></div>
+      <div class="spacer" style="flex:1"></div>
+      <button class="btn" id="refreshBtn"><span class="ico">&#8635;</span><span class="lbl">刷新</span></button>
+    </div>
+
+    <div class="mobile-sort" id="mobileSort">
+      <span class="ms-label">排序</span>
+      <button class="ms-btn" data-key="name">名称</button>
+      <button class="ms-btn" data-key="size">大小</button>
+      <button class="ms-btn" data-key="date">时间</button>
+      <button class="ms-dir" id="msDir">↑ 升序</button>
+    </div>
+
+    <div class="panel desktop-only">
+      <table>
+        <thead>
+          <tr>
+            <th class="sortable" data-key="name" style="width:50%">名称<span class="arrow"></span></th>
+            <th class="sortable" data-key="size" style="width:14%">大小<span class="arrow"></span></th>
+            <th class="sortable" data-key="date" style="width:22%">修改时间<span class="arrow"></span></th>
+            <th style="width:14%;text-align:right">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="empty" id="empty" style="display:none">此目录为空，拖拽文件到下方或点击「上传文件」</div>
+
+    <div class="drop" id="drop">
+      将文件拖拽到此处上传到当前目录，或点击「上传文件」
+      <div class="progress" id="progress"><div></div></div>
+    </div>
   </div>
 
-  <div class="mobile-sort" id="mobileSort">
-    <span class="ms-label">排序</span>
-    <button class="ms-btn" data-key="name">名称</button>
-    <button class="ms-btn" data-key="size">大小</button>
-    <button class="ms-btn" data-key="date">时间</button>
-    <button class="ms-dir" id="msDir">↑ 升序</button>
-  </div>
+  <div id="clipboardView" style="display:none">
+    <div class="cb-head">
+      <div class="cb-head-text">
+        <div class="cb-title">共享剪贴板<span class="cb-status" id="cbStatus"></span></div>
+        <div class="cb-sub">同一局域网内，打开本页面的设备都可以查看、复制和删除。请勿粘贴密码、令牌等敏感信息。</div>
+      </div>
+      <button class="btn" id="cbRefreshBtn">刷新</button>
+      <button class="btn cb-clear" id="cbClearBtn">清空全部</button>
+    </div>
 
-  <div class="panel desktop-only">
-    <table>
-      <thead>
-        <tr>
-          <th class="sortable" data-key="name" style="width:50%">名称<span class="arrow"></span></th>
-          <th class="sortable" data-key="size" style="width:14%">大小<span class="arrow"></span></th>
-          <th class="sortable" data-key="date" style="width:22%">修改时间<span class="arrow"></span></th>
-          <th style="width:14%;text-align:right">操作</th>
-        </tr>
-      </thead>
-      <tbody id="tbody"></tbody>
-    </table>
-  </div>
-  <div class="cards" id="cards"></div>
-  <div class="empty" id="empty" style="display:none">此目录为空，拖拽文件到下方或点击「上传文件」</div>
+    <div class="panel cb-composer">
+      <div class="cb-capture" id="cbCapture" contenteditable="true" data-placeholder="在此粘贴文本或图片（Ctrl+V / 手机长按粘贴）"></div>
+      <div class="cb-preview" id="cbPreview" style="display:none"></div>
+      <input type="file" id="cbImageInput" accept="image/*" style="display:none">
+      <div class="cb-composer-bar">
+        <button class="btn" id="cbPickImage">选择图片</button>
+        <button class="btn" id="cbClearDraft">清空</button>
+        <span class="hint" id="cbDraftInfo"></span>
+        <div class="spacer"></div>
+        <label class="cb-device-label">设备名称 <input class="field cb-device" id="cbDevice" maxlength="40" autocomplete="off"></label>
+        <button class="btn primary" id="cbSendBtn">发送到共享剪贴板</button>
+      </div>
+    </div>
 
-  <div class="drop" id="drop">
-    将文件拖拽到此处上传到当前目录，或点击「上传文件」
-    <div class="progress" id="progress"><div></div></div>
+    <div class="cb-list-head">
+      <span id="cbCount"></span>
+      <span>支持文本、PNG / JPEG / GIF / WebP / HEIC / HEIF</span>
+    </div>
+    <div class="cb-list" id="cbList"></div>
+    <div class="empty" id="cbEmpty" style="display:none">暂无共享内容，粘贴一段文字或一张图片发送吧</div>
   </div>
 </div>
 
@@ -256,6 +386,53 @@
   </div>
 </div>
 
+<!-- 从粘贴板创建文件 -->
+<div class="mask" id="cfMask">
+  <div class="dialog wide">
+    <div class="hd">从粘贴板创建</div>
+    <div class="bd">
+      <div class="cf-tabs">
+        <button class="cf-tab active" id="cfTabLocal" data-src="local">本机粘贴</button>
+        <button class="cf-tab" id="cfTabShared" data-src="shared">共享剪贴板</button>
+      </div>
+      <div id="cfLocalPane">
+        <div class="cb-capture cf-capture" id="cfCapture" contenteditable="true" data-placeholder="在此粘贴文本或图片（Ctrl+V / 手机长按粘贴）"></div>
+        <div class="cf-preview" id="cfPreview" style="display:none"></div>
+        <input type="file" id="cfImageInput" accept="image/*" style="display:none">
+        <div class="cf-local-actions">
+          <button class="btn" id="cfPickImage">选择图片</button>
+          <button class="btn" id="cfClearDraft">清空</button>
+          <span class="hint" id="cfDraftInfo"></span>
+        </div>
+      </div>
+      <div id="cfSharedPane" style="display:none">
+        <div class="cf-shared-list" id="cfSharedList"></div>
+      </div>
+      <label class="cf-label" for="cfName">文件名（可选）</label>
+      <input class="field" id="cfName" autocomplete="off" placeholder="留空默认 CB_时间戳">
+      <div class="hint" id="cfFinalName"></div>
+    </div>
+    <div class="ft">
+      <button class="btn" data-close>取消</button>
+      <button class="btn primary" id="cfSubmit">创建文件</button>
+    </div>
+  </div>
+</div>
+
+<!-- 手动复制兜底 -->
+<div class="mask" id="copyMask">
+  <div class="dialog">
+    <div class="hd" id="copyTitle">请手动复制</div>
+    <div class="bd">
+      <textarea class="field" id="copyText" readonly></textarea>
+      <div class="hint">当前浏览器不支持自动复制，请点击文本框后按 Ctrl+C / 长按复制。</div>
+    </div>
+    <div class="ft">
+      <button class="btn primary" data-close>关闭</button>
+    </div>
+  </div>
+</div>
+
 <script>
 // ---------- 状态 ----------
 var state = {
@@ -266,7 +443,20 @@ var state = {
   moveSrc: null,
   moveDest: "",
   promptCb: null,
-  base: ""
+  base: "",
+  view: "files",
+  cbDraft: null,      // {kind:'image', blob, mime, ext, size, previewUrl}
+  cbRevision: -1,
+  cbItems: [],
+  cbPolling: false,
+  cbTimer: null,
+  cf: {
+    source: "local",
+    draft: null,
+    selectedItem: null,
+    sharedItems: [],
+    loadingShared: false
+  }
 };
 var collator = new Intl.Collator('zh-Hans-CN', {numeric:true, sensitivity:'base'});
 
@@ -487,15 +677,35 @@ function copyShareLink(f){
   }
 }
 
-function fallbackCopy(text){
+function fallbackCopy(text, okMsg, title){
   var ta = document.createElement('textarea');
   ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
   document.body.appendChild(ta); ta.select();
   var ok = false;
   try { ok = document.execCommand('copy'); } catch(e) {}
   ta.remove();
-  if(ok) toast('复制成功！分享链接已复制到剪贴板','ok');
-  else toast('复制失败，请手动复制：'+text, 'err');
+  if(ok) toast(okMsg || '复制成功！分享链接已复制到剪贴板','ok');
+  else showManualCopy(title || '请手动复制', text);
+}
+
+function showManualCopy(title, text){
+  document.getElementById('copyTitle').textContent = title || '请手动复制';
+  var box = document.getElementById('copyText');
+  box.value = text || '';
+  document.getElementById('copyMask').classList.add('show');
+  setTimeout(function(){ box.focus(); box.select(); }, 30);
+}
+
+function copyPlainText(text, okMsg){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){
+      toast(okMsg || '复制成功','ok');
+    }, function(){
+      fallbackCopy(text, okMsg, '请手动复制');
+    });
+  } else {
+    fallbackCopy(text, okMsg, '请手动复制');
+  }
 }
 
 function shareQR(f){
@@ -650,12 +860,683 @@ function postForm(url, data){
   });
 }
 
+// ---------- 共享剪贴板 ----------
+function makeEl(tag, cls, text){
+  var e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+function clearEl(el){ while(el.firstChild) el.removeChild(el.firstChild); }
+
+function defaultDeviceLabel(){
+  var ua = navigator.userAgent || '';
+  var os = '';
+  if(/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+  else if(/Android/i.test(ua)) os = 'Android';
+  else if(/Windows/i.test(ua)) os = 'Windows';
+  else if(/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
+  else if(/Linux/i.test(ua)) os = 'Linux';
+  var br = '';
+  if(/Edg\//i.test(ua)) br = 'Edge';
+  else if(/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) br = 'Chrome';
+  else if(/Firefox\//i.test(ua)) br = 'Firefox';
+  else if(/Safari\//i.test(ua)) br = 'Safari';
+  return [br, os].filter(Boolean).join(' · ') || '未知设备';
+}
+function getDeviceLabel(){
+  try { return localStorage.getItem('clipboard_device') || defaultDeviceLabel(); }
+  catch(e){ return defaultDeviceLabel(); }
+}
+function saveDeviceLabel(v){
+  try { localStorage.setItem('clipboard_device', v); } catch(e){}
+}
+
+function asciiAt(bytes, start, end){
+  var s = '';
+  for(var i=start; i<end && i<bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return s;
+}
+function detectImageBytes(bytes){
+  if(bytes.length >= 8 && bytes[0]===0x89 && bytes[1]===0x50 && bytes[2]===0x4E && bytes[3]===0x47 &&
+     bytes[4]===0x0D && bytes[5]===0x0A && bytes[6]===0x1A && bytes[7]===0x0A){
+    return {mime:'image/png', ext:'png'};
+  }
+  if(bytes.length >= 3 && bytes[0]===0xFF && bytes[1]===0xD8 && bytes[2]===0xFF){
+    return {mime:'image/jpeg', ext:'jpg'};
+  }
+  if(bytes.length >= 6){
+    var g = asciiAt(bytes, 0, 6);
+    if(g === 'GIF87a' || g === 'GIF89a') return {mime:'image/gif', ext:'gif'};
+  }
+  if(bytes.length >= 12 && asciiAt(bytes,0,4)==='RIFF' && asciiAt(bytes,8,12)==='WEBP'){
+    return {mime:'image/webp', ext:'webp'};
+  }
+  if(bytes.length >= 12 && asciiAt(bytes,4,8)==='ftyp'){
+    var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    var boxSize = view.getUint32(0, false);
+    var end = bytes.length;
+    if(boxSize >= 16 && boxSize < end) end = boxSize;
+    var brands = [asciiAt(bytes,8,12)];
+    for(var off=16; off+4<=end; off+=4) brands.push(asciiAt(bytes,off,off+4));
+    function hasBrand(names){
+      for(var i=0;i<brands.length;i++) if(names.indexOf(brands[i])>=0) return true;
+      return false;
+    }
+    if(hasBrand(['avif','avis'])) return null;
+    if(hasBrand(['heic','heix','hevc','hevx','heim','heis','hevm','hevs'])) return {mime:'image/heic', ext:'heic'};
+    if(hasBrand(['mif1','msf1'])) return {mime:'image/heif', ext:'heif'};
+  }
+  return null;
+}
+function validateImageBlob(blob){
+  return new Promise(function(resolve, reject){
+    if(!blob || blob.size === 0){ reject(new Error('图片内容为空')); return; }
+    if(blob.size > 20 * 1024 * 1024){ reject(new Error('图片超过 20 MB 限制')); return; }
+    blob.slice(0, 256).arrayBuffer().then(function(buf){
+      var info = detectImageBytes(new Uint8Array(buf));
+      if(!info){ reject(new Error('不支持或无法识别的图片格式（仅支持 PNG/JPEG/GIF/WebP/HEIC/HEIF）')); return; }
+      resolve({
+        kind: 'image',
+        blob: blob,
+        mime: info.mime,
+        ext: info.ext,
+        size: blob.size,
+        previewUrl: URL.createObjectURL(blob)
+      });
+    }).catch(reject);
+  });
+}
+function revokeDraftUrl(d){
+  if(d && d.previewUrl){ try { URL.revokeObjectURL(d.previewUrl); } catch(e){} }
+}
+function getClipboardContent(e){
+  var dt = e.clipboardData || window.clipboardData;
+  if(!dt) return null;
+  var items = dt.items ? Array.prototype.slice.call(dt.items) : [];
+  for(var i=0; i<items.length; i++){
+    var it = items[i];
+    if(it.kind === 'file'){
+      var f = it.getAsFile ? it.getAsFile() : null;
+      if(f && ((it.type && it.type.indexOf('image/')===0) || !it.type || (f.type && f.type.indexOf('image/')===0))){
+        return {kind:'image', file:f};
+      }
+    }
+  }
+  var files = dt.files ? Array.prototype.slice.call(dt.files) : [];
+  for(var j=0; j<files.length; j++){
+    if(files[j] && (!files[j].type || files[j].type.indexOf('image/')===0)){
+      return {kind:'image', file:files[j]};
+    }
+  }
+  var text = '';
+  try { text = dt.getData ? dt.getData('text/plain') : ''; } catch(err){}
+  if(text) return {kind:'text', text:text};
+  return null;
+}
+function bindCaptureZone(el, onImage, onText, onInput){
+  el.addEventListener('paste', function(e){
+    var c = getClipboardContent(e);
+    if(!c) return;
+    e.preventDefault();
+    if(c.kind === 'image'){
+      if(onImage) onImage(c.file);
+    } else {
+      el.textContent = c.text;
+      if(onText) onText(c.text);
+    }
+  });
+  el.addEventListener('input', function(){
+    var text = (el.innerText || '').replace(/\r\n/g,'\n');
+    if(onInput) onInput(text);
+  });
+  el.addEventListener('dragover', function(e){ e.preventDefault(); });
+  el.addEventListener('drop', function(e){
+    e.preventDefault();
+    var files = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files : [];
+    for(var i=0;i<files.length;i++){
+      if(files[i].type && files[i].type.indexOf('image/')===0){ if(onImage) onImage(files[i]); return; }
+    }
+  });
+}
+
+// --- 共享剪贴板页面 ---
+function renderCbDraft(){
+  var preview = document.getElementById('cbPreview');
+  var info = document.getElementById('cbDraftInfo');
+  clearEl(preview);
+  if(!state.cbDraft){
+    preview.style.display = 'none';
+  } else {
+    preview.style.display = 'block';
+    var img = makeEl('img');
+    img.src = state.cbDraft.previewUrl;
+    img.alt = '图片预览';
+    preview.appendChild(img);
+  }
+  updateCbDraftInfo();
+}
+function updateCbDraftInfo(){
+  var info = document.getElementById('cbDraftInfo');
+  if(state.cbDraft){
+    info.textContent = state.cbDraft.ext.toUpperCase() + ' · ' + fmtSize(state.cbDraft.size);
+  } else {
+    var text = (document.getElementById('cbCapture').innerText || '').replace(/\r\n/g,'\n').replace(/\n+$/,'');
+    info.textContent = text.trim() ? ('文本 · ' + text.length + ' 字符') : '';
+  }
+}
+function clearCbDraft(){
+  revokeDraftUrl(state.cbDraft);
+  state.cbDraft = null;
+  document.getElementById('cbCapture').textContent = '';
+  renderCbDraft();
+}
+function setCbImageFile(file){
+  validateImageBlob(file).then(function(draft){
+    revokeDraftUrl(state.cbDraft);
+    state.cbDraft = draft;
+    document.getElementById('cbCapture').textContent = '';
+    renderCbDraft();
+  }).catch(function(e){ toast(e.message, 'err'); });
+}
+function onCbTextInput(){
+  if(state.cbDraft){
+    revokeDraftUrl(state.cbDraft);
+    state.cbDraft = null;
+    renderCbDraft();
+  } else {
+    updateCbDraftInfo();
+  }
+}
+function setCbStatus(text, cls){
+  var el = document.getElementById('cbStatus');
+  el.textContent = text ? (' · ' + text) : '';
+  el.className = 'cb-status' + (cls ? (' ' + cls) : '');
+}
+function loadClipboard(force){
+  if(state.cbPolling){
+    if(force) state.cbReload = true;
+    return;
+  }
+  state.cbPolling = true;
+  var url = '/api/clipboard';
+  if(!force && state.cbRevision >= 0) url += '?since=' + state.cbRevision;
+  fetch(url)
+    .then(function(r){
+      if(!r.ok) return r.text().then(function(t){ throw new Error(t.trim() || ('HTTP ' + r.status)); });
+      return r.json();
+    })
+    .then(function(data){
+      if(typeof data.revision === 'number') state.cbRevision = data.revision;
+      if(data.changed){
+        state.cbItems = data.items || [];
+        renderClipboard();
+      }
+      setCbStatus('已同步', '');
+    })
+    .catch(function(){ setCbStatus('同步失败，重试中…', 'err'); })
+    .then(function(){
+      state.cbPolling = false;
+      if(state.cbReload){ state.cbReload = false; loadClipboard(true); }
+    });
+}
+function startClipboardPolling(){
+  stopClipboardPolling();
+  loadClipboard(true);
+  state.cbTimer = setInterval(function(){
+    if(state.view === 'clipboard' && !document.hidden) loadClipboard(false);
+  }, 2000);
+}
+function stopClipboardPolling(){
+  if(state.cbTimer){ clearInterval(state.cbTimer); state.cbTimer = null; }
+}
+function sendClipboard(){
+  var deviceInput = document.getElementById('cbDevice');
+  var device = deviceInput.value.trim() || defaultDeviceLabel();
+  var fd = new FormData();
+  fd.append('device', device);
+  if(state.cbDraft){
+    fd.append('kind', 'image');
+    fd.append('file', state.cbDraft.blob, 'clipboard.' + state.cbDraft.ext);
+  } else {
+    var text = (document.getElementById('cbCapture').innerText || '').replace(/\r\n/g,'\n').replace(/\n+$/,'');
+    if(!text.trim()){ toast('请先粘贴或输入内容','err'); return; }
+    fd.append('kind', 'text');
+    fd.append('text', text);
+  }
+  var btn = document.getElementById('cbSendBtn');
+  btn.disabled = true;
+  fetch('/api/clipboard', {method:'POST', body:fd})
+    .then(function(r){
+      if(!r.ok) return r.text().then(function(t){ throw new Error(t.trim() || ('HTTP ' + r.status)); });
+      return r.json();
+    })
+    .then(function(){
+      toast('已发送到共享剪贴板','ok');
+      clearCbDraft();
+      loadClipboard(true);
+    })
+    .catch(function(e){ toast('发送失败：' + e.message, 'err'); })
+    .then(function(){ btn.disabled = false; });
+}
+function renderClipboard(){
+  var list = document.getElementById('cbList');
+  var empty = document.getElementById('cbEmpty');
+  var count = document.getElementById('cbCount');
+  clearEl(list);
+  var items = state.cbItems || [];
+  count.textContent = items.length ? ('共 ' + items.length + ' 条共享内容') : '';
+  if(items.length === 0){ empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  items.forEach(function(it){ list.appendChild(makeClipboardItem(it)); });
+}
+function makeClipboardItem(it){
+  var card = makeEl('div', 'cb-item');
+  var meta = makeEl('div', 'cb-meta');
+  meta.appendChild(makeEl('span', 'cb-device-name', it.device || '未知设备'));
+  var kindInfo = it.kind === 'image'
+    ? (String(it.ext || '').toUpperCase() + ' · ' + fmtSize(it.size))
+    : ('文本 · ' + fmtSize(it.size));
+  meta.appendChild(makeEl('span', '', fmtTime(it.created_at) + ' · ' + kindInfo));
+  card.appendChild(meta);
+
+  if(it.kind === 'image'){
+    var url = '/api/clipboard/' + it.id + '/content';
+    var img = makeEl('img', 'cb-img');
+    img.loading = 'lazy'; img.alt = '共享图片'; img.src = url; img.title = '点击查看原图';
+    img.onclick = function(){ window.open(url, '_blank', 'noopener'); };
+    var fb = makeEl('div', 'cb-img-fallback',
+      '当前浏览器无法预览该图片（格式：' + String(it.ext || '未知').toUpperCase() + '，大小：' + fmtSize(it.size) + '）。可点击「打开图片」查看或下载。');
+    fb.style.display = 'none';
+    img.onerror = function(){ img.style.display = 'none'; fb.style.display = 'block'; };
+    card.appendChild(img);
+    card.appendChild(fb);
+  } else {
+    card.appendChild(makeEl('pre', 'cb-text', it.text || ''));
+  }
+
+  var acts = makeEl('div', 'cb-item-actions');
+  if(it.kind === 'image'){
+    var open = makeEl('a', 'mini plain', '打开图片');
+    open.href = '/api/clipboard/' + it.id + '/content';
+    open.target = '_blank'; open.rel = 'noopener';
+    acts.appendChild(open);
+    var copyImg = makeEl('button', 'mini', '复制图片');
+    copyImg.onclick = function(){ copyClipboardImage(it); };
+    acts.appendChild(copyImg);
+  } else {
+    var copyText = makeEl('button', 'mini', '复制');
+    copyText.onclick = function(){ copyPlainText(it.text || '', '复制成功'); };
+    acts.appendChild(copyText);
+  }
+  var del = makeEl('button', 'mini plain cb-clear', '删除');
+  del.onclick = function(){ deleteClipboardItem(it); };
+  acts.appendChild(del);
+  card.appendChild(acts);
+  return card;
+}
+function copyClipboardImage(item){
+  var url = '/api/clipboard/' + item.id + '/content';
+  function fallbackOpen(){
+    toast('当前浏览器无法直接复制图片，已打开图片供长按或右键复制','ok');
+    window.open(url, '_blank', 'noopener');
+  }
+  if(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem){
+    fetch(url).then(function(r){
+      if(!r.ok) throw new Error('加载图片失败');
+      return r.blob();
+    }).then(function(blob){
+      var mime = item.mime || blob.type || 'image/png';
+      var typed = blob.type === mime ? blob : blob.slice(0, blob.size, mime);
+      return navigator.clipboard.write([new ClipboardItem({[mime]: typed})]);
+    }).then(function(){
+      toast('图片已复制到剪贴板','ok');
+    }).catch(function(){ fallbackOpen(); });
+  } else {
+    fallbackOpen();
+  }
+}
+function deleteClipboardItem(item){
+  if(!confirm('确定删除这条共享剪贴板内容吗？')) return;
+  fetch('/api/clipboard/' + item.id, {method:'DELETE'})
+    .then(function(r){
+      if(!r.ok) return r.text().then(function(t){ throw new Error(t.trim() || ('HTTP ' + r.status)); });
+      return r.json();
+    })
+    .then(function(){ toast('已删除','ok'); loadClipboard(true); })
+    .catch(function(e){ toast('删除失败：' + e.message, 'err'); });
+}
+function clearClipboardAll(){
+  if(!confirm('确定清空全部共享剪贴板内容吗？此操作不可恢复。')) return;
+  fetch('/api/clipboard', {method:'DELETE'})
+    .then(function(r){
+      if(!r.ok) return r.text().then(function(t){ throw new Error(t.trim() || ('HTTP ' + r.status)); });
+      return r.json();
+    })
+    .then(function(){ toast('已清空共享剪贴板','ok'); loadClipboard(true); })
+    .catch(function(e){ toast('清空失败：' + e.message, 'err'); });
+}
+
+// --- 从粘贴板创建文件 ---
+function resetCfDraft(){
+  revokeDraftUrl(state.cf.draft);
+  state.cf.draft = null;
+}
+function resetCreateFromClipboard(){
+  resetCfDraft();
+  state.cf.source = 'local';
+  state.cf.selectedItem = null;
+  state.cf.sharedItems = [];
+  state.cf.loadingShared = false;
+  var capture = document.getElementById('cfCapture');
+  if(capture) capture.textContent = '';
+  var name = document.getElementById('cfName');
+  if(name) name.value = '';
+  var shared = document.getElementById('cfSharedList');
+  if(shared) clearEl(shared);
+  renderCfPreview();
+}
+function openCreateFromClipboard(){
+  resetCreateFromClipboard();
+  setCfSource('local');
+  document.getElementById('cfMask').classList.add('show');
+  document.getElementById('cfFinalName').textContent = '请先粘贴文本或选择图片；文件名留空将使用 CB_<秒级时间戳>';
+  setTimeout(function(){ document.getElementById('cfCapture').focus(); }, 40);
+}
+function setCfSource(src){
+  state.cf.source = src;
+  document.getElementById('cfTabLocal').classList.toggle('active', src === 'local');
+  document.getElementById('cfTabShared').classList.toggle('active', src === 'shared');
+  document.getElementById('cfLocalPane').style.display = src === 'local' ? '' : 'none';
+  document.getElementById('cfSharedPane').style.display = src === 'shared' ? '' : 'none';
+  if(src === 'shared') loadCfSharedItems();
+  updateCfFinalName();
+}
+function loadCfSharedItems(){
+  if(state.cf.loadingShared) return;
+  state.cf.loadingShared = true;
+  var list = document.getElementById('cfSharedList');
+  clearEl(list);
+  list.appendChild(makeEl('div', 'cf-shared-empty', '加载中…'));
+  fetch('/api/clipboard')
+    .then(function(r){
+      if(!r.ok) return r.text().then(function(t){ throw new Error(t.trim() || ('HTTP ' + r.status)); });
+      return r.json();
+    })
+    .then(function(data){
+      state.cf.loadingShared = false;
+      state.cf.sharedItems = data.items || [];
+      if(state.cf.selectedItem){
+        var found = null;
+        for(var i=0;i<state.cf.sharedItems.length;i++){
+          if(state.cf.sharedItems[i].id === state.cf.selectedItem.id){ found = state.cf.sharedItems[i]; break; }
+        }
+        state.cf.selectedItem = found;
+      }
+      renderCfSharedList();
+      updateCfFinalName();
+    })
+    .catch(function(e){
+      state.cf.loadingShared = false;
+      clearEl(list);
+      list.appendChild(makeEl('div', 'cf-shared-empty', '加载失败：' + e.message));
+    });
+}
+function renderCfSharedList(){
+  var list = document.getElementById('cfSharedList');
+  clearEl(list);
+  var items = state.cf.sharedItems || [];
+  if(items.length === 0){
+    list.appendChild(makeEl('div', 'cf-shared-empty', '共享剪贴板暂无内容，请先到「剪贴板」页面发送内容'));
+    return;
+  }
+  items.forEach(function(it){
+    var row = makeEl('div', 'cf-shared-item' + (state.cf.selectedItem && state.cf.selectedItem.id === it.id ? ' selected' : ''));
+    var meta = makeEl('div', 'cf-shared-meta');
+    meta.appendChild(makeEl('span', '', it.device || '未知设备'));
+    meta.appendChild(makeEl('span', '', fmtTime(it.created_at) + ' · ' + (it.kind === 'image' ? (String(it.ext||'').toUpperCase() + ' · ' + fmtSize(it.size)) : ('文本 · ' + fmtSize(it.size)))));
+    row.appendChild(meta);
+    if(it.kind === 'image'){
+      var img = makeEl('img', 'cf-shared-img');
+      img.loading = 'lazy'; img.alt = '共享图片'; img.src = '/api/clipboard/' + it.id + '/content';
+      img.onerror = function(){
+        if(img.parentNode) img.parentNode.replaceChild(makeEl('div', 'cf-shared-text', '图片预览不可用（' + String(it.ext||'').toUpperCase() + ' · ' + fmtSize(it.size) + '）'), img);
+      };
+      row.appendChild(img);
+    } else {
+      row.appendChild(makeEl('div', 'cf-shared-text', it.text || ''));
+    }
+    row.onclick = function(){
+      state.cf.selectedItem = it;
+      renderCfSharedList();
+      updateCfFinalName();
+    };
+    list.appendChild(row);
+  });
+}
+function renderCfPreview(){
+  var preview = document.getElementById('cfPreview');
+  var info = document.getElementById('cfDraftInfo');
+  clearEl(preview);
+  if(state.cf.draft && state.cf.draft.kind === 'image'){
+    preview.style.display = 'block';
+    var img = makeEl('img');
+    img.src = state.cf.draft.previewUrl;
+    img.alt = '图片预览';
+    preview.appendChild(img);
+    info.textContent = state.cf.draft.ext.toUpperCase() + ' · ' + fmtSize(state.cf.draft.size);
+  } else {
+    preview.style.display = 'none';
+    var text = (document.getElementById('cfCapture').innerText || '').replace(/\r\n/g,'\n').replace(/\n+$/,'');
+    info.textContent = text.trim() ? ('文本 · ' + text.length + ' 字符') : '';
+  }
+  updateCfFinalName();
+}
+function onCfTextInput(){
+  if(state.cf.draft){
+    resetCfDraft();
+    renderCfPreview();
+  } else {
+    renderCfPreview();
+  }
+}
+function setCfImageFile(file){
+  validateImageBlob(file).then(function(draft){
+    resetCfDraft();
+    state.cf.draft = draft;
+    document.getElementById('cfCapture').textContent = '';
+    state.cf.source = 'local';
+    renderCfPreview();
+  }).catch(function(e){ toast(e.message, 'err'); });
+}
+function clearCfLocalDraft(){
+  resetCfDraft();
+  document.getElementById('cfCapture').textContent = '';
+  renderCfPreview();
+}
+function lastFileNameExt(name){
+  var i = name.lastIndexOf('.');
+  return i >= 0 ? name.slice(i) : '';
+}
+function computeFinalName(raw, kind, imageExt){
+  var ext = kind === 'image' ? imageExt : 'txt';
+  if(!raw){
+    var ts = Math.floor(Date.now() / 1000);
+    return 'CB_' + ts + '.' + ext;
+  }
+  if(kind === 'text'){
+    return lastFileNameExt(raw) === '' ? raw + '.txt' : raw;
+  }
+  var lower = raw.toLowerCase();
+  if(imageExt === 'jpg' && (lower.slice(-4) === '.jpg' || lower.slice(-5) === '.jpeg')) return raw;
+  if(lower.slice(-(ext.length + 1)) === ('.' + ext)) return raw;
+  var e = lastFileNameExt(raw);
+  if(!e) return raw + '.' + ext;
+  var eLower = e.slice(1).toLowerCase();
+  if(['png','jpg','jpeg','gif','webp','heic','heif'].indexOf(eLower) >= 0){
+    return raw.slice(0, raw.length - e.length) + '.' + ext;
+  }
+  return raw + '.' + ext;
+}
+function cfActiveContent(){
+  if(state.cf.source === 'shared'){
+    var it = state.cf.selectedItem;
+    if(!it) return null;
+    return {kind: it.kind, ext: it.kind === 'image' ? (it.ext || 'png') : 'txt'};
+  }
+  if(state.cf.draft && state.cf.draft.kind === 'image') return {kind:'image', ext: state.cf.draft.ext};
+  var text = (document.getElementById('cfCapture').innerText || '').replace(/\r\n/g,'\n').replace(/\n+$/,'');
+  if(text.trim()) return {kind:'text', ext:'txt'};
+  return null;
+}
+function updateCfFinalName(){
+  var hint = document.getElementById('cfFinalName');
+  if(!hint) return;
+  var content = cfActiveContent();
+  if(!content){
+    hint.textContent = '请先粘贴文本或选择图片；文件名留空将使用 CB_<秒级时间戳>';
+    return;
+  }
+  var raw = document.getElementById('cfName').value.trim();
+  hint.textContent = '最终文件名：' + computeFinalName(raw, content.kind, content.ext);
+}
+function submitCreateFromClipboard(){
+  var cf = state.cf;
+  var fd = new FormData();
+  fd.append('path', state.path);
+  var name = document.getElementById('cfName').value.trim();
+  if(name) fd.append('name', name);
+
+  if(cf.source === 'shared'){
+    if(!cf.selectedItem){ toast('请先选择一条共享剪贴板内容','err'); return; }
+    fd.append('item_id', String(cf.selectedItem.id));
+  } else if(cf.draft && cf.draft.kind === 'image'){
+    fd.append('kind', 'image');
+    fd.append('file', cf.draft.blob, 'clipboard.' + cf.draft.ext);
+  } else {
+    var text = (document.getElementById('cfCapture').innerText || '').replace(/\r\n/g,'\n').replace(/\n+$/,'');
+    if(!text.trim()){ toast('请先粘贴文本或图片','err'); return; }
+    fd.append('kind', 'text');
+    fd.append('text', text);
+  }
+
+  var btn = document.getElementById('cfSubmit');
+  btn.disabled = true;
+  fetch('/api/clipboard/create-file', {method:'POST', body:fd})
+    .then(function(r){
+      if(!r.ok) return r.text().then(function(t){ throw new Error(t.trim() || ('HTTP ' + r.status)); });
+      return r.json();
+    })
+    .then(function(data){
+      toast('已创建文件：' + data.filename, 'ok');
+      var mask = document.getElementById('cfMask');
+      mask.classList.remove('show');
+      resetCreateFromClipboard();
+      load(state.path);
+    })
+    .catch(function(e){ toast('创建失败：' + e.message, 'err'); })
+    .then(function(){ btn.disabled = false; });
+}
+
+function switchView(view, updateHash){
+  state.view = view;
+  document.getElementById('filesView').style.display = view === 'files' ? '' : 'none';
+  document.getElementById('clipboardView').style.display = view === 'clipboard' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.classList.toggle('active', t.getAttribute('data-view') === view);
+  });
+  if(view === 'clipboard'){
+    startClipboardPolling();
+  } else {
+    stopClipboardPolling();
+  }
+  if(updateHash !== false){
+    try {
+      if(view === 'clipboard') history.replaceState(null, '', '#clipboard');
+      else history.replaceState(null, '', location.pathname + location.search);
+    } catch(e){}
+  }
+}
+
+function initClipboardUI(){
+  var deviceInput = document.getElementById('cbDevice');
+  deviceInput.value = getDeviceLabel();
+  deviceInput.addEventListener('change', function(){
+    var v = deviceInput.value.trim() || defaultDeviceLabel();
+    deviceInput.value = v;
+    saveDeviceLabel(v);
+  });
+
+  bindCaptureZone(
+    document.getElementById('cbCapture'),
+    setCbImageFile,
+    onCbTextInput,
+    onCbTextInput
+  );
+  document.getElementById('cbPickImage').onclick = function(){ document.getElementById('cbImageInput').click(); };
+  document.getElementById('cbImageInput').onchange = function(){
+    var file = this.files && this.files[0];
+    this.value = '';
+    if(file) setCbImageFile(file);
+  };
+  document.getElementById('cbClearDraft').onclick = clearCbDraft;
+  document.getElementById('cbSendBtn').onclick = sendClipboard;
+  document.getElementById('cbRefreshBtn').onclick = function(){ loadClipboard(true); };
+  document.getElementById('cbClearBtn').onclick = clearClipboardAll;
+
+  bindCaptureZone(
+    document.getElementById('cfCapture'),
+    setCfImageFile,
+    onCfTextInput,
+    onCfTextInput
+  );
+  document.getElementById('cfPickImage').onclick = function(){ document.getElementById('cfImageInput').click(); };
+  document.getElementById('cfImageInput').onchange = function(){
+    var file = this.files && this.files[0];
+    this.value = '';
+    if(file) setCfImageFile(file);
+  };
+  document.getElementById('cfClearDraft').onclick = clearCfLocalDraft;
+  document.getElementById('cfName').addEventListener('input', updateCfFinalName);
+  document.getElementById('cfTabLocal').onclick = function(){ setCfSource('local'); };
+  document.getElementById('cfTabShared').onclick = function(){ setCfSource('shared'); };
+  document.getElementById('cfSubmit').onclick = submitCreateFromClipboard;
+
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden && state.view === 'clipboard') loadClipboard(false);
+  });
+}
+
 // ---------- 事件绑定 ----------
+initClipboardUI();
 document.getElementById('uploadBtn').onclick = function(){ fileInput.click(); };
 fileInput.onchange = function(){ uploadFiles(fileInput.files); fileInput.value=''; };
 document.getElementById('refreshBtn').onclick = function(){ load(state.path); };
-document.getElementById('newFolderBtn').onclick = doMkdir;
 document.getElementById('scanBtn').onclick = showServiceQR;
+
+// 视图切换
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.onclick = function(){ switchView(tab.getAttribute('data-view'), true); };
+});
+
+// 新建下拉菜单
+var newBtn = document.getElementById('newBtn');
+var newMenu = document.getElementById('newMenu');
+function closeNewMenu(){
+  newMenu.classList.remove('show');
+  newBtn.setAttribute('aria-expanded', 'false');
+}
+newBtn.onclick = function(e){
+  e.stopPropagation();
+  var open = newMenu.classList.contains('show');
+  closeNewMenu();
+  if(!open){
+    newMenu.classList.add('show');
+    newBtn.setAttribute('aria-expanded', 'true');
+  }
+};
+document.getElementById('newFolderItem').onclick = function(){ closeNewMenu(); doMkdir(); };
+document.getElementById('newFromClipboardItem').onclick = function(){ closeNewMenu(); openCreateFromClipboard(); };
 
 // 手机端排序控件
 function cycleSort(key){
@@ -668,9 +1549,10 @@ document.querySelectorAll('.ms-btn').forEach(function(b){
 });
 document.getElementById('msDir').onclick = function(){ state.sortOrder = state.sortOrder==='asc'?'desc':'asc'; render(); };
 
-// 点击其他区域时关闭分享下拉菜单
+// 点击其他区域时关闭分享下拉菜单与新建菜单
 document.addEventListener('click', function(e){
   if(!e.target.closest('.share-wrap')) closeAllShare();
+  if(!e.target.closest('.new-wrap')) closeNewMenu();
 });
 
 document.querySelectorAll('th.sortable').forEach(function(th){
@@ -696,11 +1578,16 @@ document.getElementById('promptInput').addEventListener('keydown', function(e){
 document.getElementById('moveOk').onclick = confirmMove;
 
 // 关闭（点取消或遮罩）
+function closeMask(m){
+  if(!m) return;
+  m.classList.remove('show');
+  if(m.id === 'cfMask') resetCreateFromClipboard();
+}
 document.querySelectorAll('.mask').forEach(function(m){
-  m.addEventListener('click', function(e){ if(e.target === m){ m.classList.remove('show'); } });
+  m.addEventListener('click', function(e){ if(e.target === m){ closeMask(m); } });
 });
 document.querySelectorAll('[data-close]').forEach(function(b){
-  b.onclick = function(){ var m = b.closest('.mask'); if(m) m.classList.remove('show'); };
+  b.onclick = function(){ closeMask(b.closest('.mask')); };
 });
 
 // 拖拽上传
@@ -715,7 +1602,13 @@ drop.addEventListener('drop', function(e){
 // 根目录提示（从首次列表结果读取）
 // 先取基础地址（供扫码/分享链接使用），再加载目录列表
 fetch('/api/info').then(function(r){return r.json();}).then(function(d){ if(d.base) state.base = d.base; if(d.root){ document.getElementById('rootBadge').textContent = d.root; } }).catch(function(){}).then(function(){
-  load('');
+  if(location.hash === '#clipboard'){
+    load('');
+    switchView('clipboard', false);
+  } else {
+    switchView('files', false);
+    load('');
+  }
 });
 </script>
 </body>

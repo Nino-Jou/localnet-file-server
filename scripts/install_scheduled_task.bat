@@ -43,6 +43,7 @@ if not exist "%DEPLOY_DIR%" mkdir "%DEPLOY_DIR%"
 copy /Y "%SRC_DIR%\file_server.exe" "%EXE%" >nul
 if not exist "%DEPLOY_DIR%\config.json" if exist "%SRC_DIR%\config.json" copy /Y "%SRC_DIR%\config.json" "%DEPLOY_DIR%\config.json" >nul
 if not exist "%DEPLOY_DIR%\files" mkdir "%DEPLOY_DIR%\files" >nul
+if not exist "%DEPLOY_DIR%\data" mkdir "%DEPLOY_DIR%\data" >nul
 goto :eof
 
 :noexe
